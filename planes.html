@@ -1,0 +1,977 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAINTEN — Planes de Mantenimiento</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .plan-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 16px;
+    }
+    .plan-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 20px;
+      transition: box-shadow var(--transition);
+      cursor: pointer;
+    }
+    .plan-card:hover { box-shadow: var(--shadow-lg); }
+    .plan-card.inactive { opacity: 0.6; }
+    .plan-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .plan-card-title { font-size: 15px; font-weight: 600; }
+    .plan-card-badges { display: flex; gap: 4px; flex-wrap: wrap; }
+    .plan-card-desc { font-size: 12px; color: var(--text-2); margin-bottom: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .plan-card-meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--text-2); }
+    .plan-card-meta span { display: flex; align-items: center; gap: 4px; }
+    .plan-card-meta svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .plan-card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-light); }
+    .plan-card-footer .next-date { font-size: 12px; color: var(--text-2); }
+    .plan-card-footer .next-date strong { color: var(--text-1); }
+
+    /* Checklist builder */
+    .checklist-builder { list-style: none; padding: 0; }
+    .checklist-builder-item {
+      display: flex; align-items: center; gap: 8px; padding: 8px 0;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .checklist-builder-item:last-child { border-bottom: none; }
+    .checklist-builder-item input[type="text"] { flex: 1; }
+    .checklist-builder-item .btn-remove {
+      background: none; border: none; color: var(--text-3); cursor: pointer; padding: 4px;
+      display: flex; align-items: center;
+    }
+    .checklist-builder-item .btn-remove:hover { color: var(--danger); }
+    .checklist-builder-item .btn-remove svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .add-checklist-btn { font-size: 13px; color: var(--primary-light); cursor: pointer; background: none; border: none; padding: 8px 0; display: flex; align-items: center; gap: 4px; }
+    .add-checklist-btn:hover { color: var(--primary); }
+    .add-checklist-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    /* Detail view */
+    .plan-detail-back {
+      display: inline-flex; align-items: center; gap: 6px; color: var(--text-2);
+      font-size: 13px; cursor: pointer; margin-bottom: 16px; background: none; border: none; padding: 4px 0; font-family: inherit;
+    }
+    .plan-detail-back:hover { color: var(--primary); }
+    .plan-detail-back svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .plan-info-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px;
+    }
+    .plan-info-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px 16px; }
+    .plan-info-label { font-size: 11px; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.3px; }
+    .plan-info-value { font-size: 14px; font-weight: 500; margin-top: 4px; }
+
+    .view-cards { display: block; }
+    .view-detail { display: none; }
+    .view-detail.active { display: block; }
+    .view-cards.hidden { display: none; }
+
+    /* Multi-sede checkbox dropdown */
+    .sede-multiselect { position: relative; }
+    .sede-multiselect-trigger {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-md);
+      background: var(--surface); cursor: pointer; font-size: 13px; color: var(--text-1);
+      min-height: 38px; user-select: none;
+    }
+    .sede-multiselect-trigger:hover { border-color: var(--primary-light); }
+    .sede-multiselect-trigger svg { width: 14px; height: 14px; stroke: var(--text-3); fill: none; stroke-width: 2; flex-shrink: 0; }
+    .sede-multiselect-dropdown {
+      display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg); z-index: 100; max-height: 220px; overflow-y: auto;
+    }
+    .sede-multiselect-dropdown.open { display: block; }
+    .sede-multiselect-option {
+      display: flex; align-items: center; gap: 10px; padding: 9px 14px;
+      font-size: 13px; cursor: pointer; transition: background .1s;
+    }
+    .sede-multiselect-option:hover { background: var(--surface-hover); }
+    .sede-multiselect-option input[type="checkbox"] { accent-color: var(--primary); width: 15px; height: 15px; flex-shrink: 0; }
+
+    /* Plan history table */
+    .history-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .history-table th { text-align: left; padding: 8px 12px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.3px; color: var(--text-2); border-bottom: 1px solid var(--border); }
+    .history-table td { padding: 10px 12px; border-bottom: 1px solid var(--border-light); vertical-align: middle; }
+    .history-table tr:last-child td { border-bottom: none; }
+    .history-table tr:hover td { background: var(--surface-hover); }
+    .history-empty { padding: 32px; text-align: center; color: var(--text-3); font-size: 13px; }
+
+    /* Detail tabs */
+    .detail-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+    .detail-tab {
+      padding: 10px 18px; font-size: 13px; font-weight: 500; cursor: pointer;
+      color: var(--text-2); border-bottom: 2px solid transparent; margin-bottom: -1px;
+      background: none; border-top: none; border-left: none; border-right: none; font-family: inherit;
+      transition: color .15s;
+    }
+    .detail-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .detail-tab:hover:not(.active) { color: var(--text-1); }
+    .detail-tab-panel { display: none; }
+    .detail-tab-panel.active { display: block; }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <main class="main-content">
+
+      <!-- ═══ CARDS VIEW ═══ -->
+      <div id="viewCards" class="view-cards">
+        <div class="page-header">
+          <div>
+            <h1>Planes de Mantenimiento</h1>
+            <p class="subtitle">Define las rutinas preventivas y sus frecuencias</p>
+          </div>
+          <div class="page-actions" id="headerActions"></div>
+        </div>
+
+        <div class="filters-bar">
+          <div class="filter-search">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="filterSearch" placeholder="Buscar plan...">
+          </div>
+          <select class="filter-select" id="filterEstado">
+            <option value="">Todos</option>
+            <option value="activo">Activos</option>
+            <option value="inactivo">Inactivos</option>
+          </select>
+          <select class="filter-select hidden" id="filterSede"><option value="">Todas las sedes</option></select>
+        </div>
+
+        <div class="plan-cards" id="planesGrid">
+          <div class="loading-overlay"><div class="spinner spinner-lg"></div><span>Cargando planes...</span></div>
+        </div>
+      </div>
+
+      <!-- ═══ DETAIL VIEW ═══ -->
+      <div id="viewDetail" class="view-detail">
+        <button class="plan-detail-back" onclick="showCardsView()">
+          <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+          Volver a planes
+        </button>
+        <div id="detailContent"></div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ═══ MODAL: Crear/Editar Plan ═══ -->
+  <div class="modal-overlay" id="planModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalTitle">Nuevo Plan</h3>
+        <button class="modal-close" onclick="MAINTEN.closeModal('planModal')">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="planForm" novalidate>
+          <input type="hidden" id="formPlanId">
+
+          <div class="form-group">
+            <label class="form-label" for="formNombre">Nombre del plan <span class="required">*</span></label>
+            <input type="text" id="formNombre" class="form-input" placeholder="Ej: Revisión mensual bombas">
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="formTipoActivo">Tipo de activo <span class="required">*</span></label>
+              <select id="formTipoActivo" class="form-select"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="formFrecuencia">Frecuencia <span class="required">*</span></label>
+              <select id="formFrecuencia" class="form-select"></select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="formResponsable">Responsable</label>
+              <select id="formResponsable" class="form-select"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="formTiempoEst">Tiempo estimado (hrs)</label>
+              <input type="number" id="formTiempoEst" class="form-input" step="0.5" min="0" placeholder="Ej: 2.5">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="formProximaEjec">Próxima ejecución <span class="required">*</span></label>
+              <input type="date" id="formProximaEjec" class="form-input">
+            </div>
+            <div class="form-group hidden" id="formSedeGroup">
+              <label class="form-label">Centros / Sedes <span class="required">*</span></label>
+              <div class="sede-multiselect" id="sedeMultiselect">
+                <div class="sede-multiselect-trigger" onclick="toggleSedeDropdown()">
+                  <span id="sedeMultiselectLabel">Seleccionar sedes...</span>
+                  <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </div>
+                <div class="sede-multiselect-dropdown" id="sedeDropdown"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="formDescripcion">Descripción</label>
+            <textarea id="formDescripcion" class="form-textarea" rows="2" placeholder="Describe las tareas del plan..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Checklist</label>
+            <ul class="checklist-builder" id="checklistBuilder"></ul>
+            <button type="button" class="add-checklist-btn" onclick="addChecklistItem()">
+              <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Agregar ítem
+            </button>
+          </div>
+
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-check">
+              <input type="checkbox" id="formPermanente">
+              <span style="font-size:13px;">Plan permanente (no puede ser desactivado por supervisores)</span>
+            </label>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="MAINTEN.closeModal('planModal')">Cancelar</button>
+        <button class="btn btn-primary" id="btnSavePlan" onclick="savePlan()">Crear plan</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+  import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+  window.supabase = { createClient };
+</script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/utils.js"></script>
+
+  <script>
+    let allPlanes = [];
+    let filteredPlanes = [];
+    let tipos = [];
+    let frecuencias = [];
+    let tecnicos = [];
+    let sedes = [];
+    let editingId = null;
+    let checklistItems = [];
+    let selectedSedeIds = [];   // multi-sede selection
+
+    MAINTEN.initPage({ navId: 'planes', roles: ['admin', 'supervisor'] }).then(async ({ profile }) => {
+      if (!profile) return;
+
+      [tipos, frecuencias, tecnicos, sedes] = await Promise.all([
+        MAINTEN.loadTiposActivo(),
+        MAINTEN.loadFrecuencias(),
+        MAINTEN.loadTecnicos(),
+        MAINTEN.loadSedes()
+      ]);
+
+      setupHeader(profile);
+      setupFilters();
+      setupModal();
+      MAINTEN.watchLoadingTimeout('planesGrid', 'planesGrid', 10000);
+      await loadPlanes();
+
+      // Close sede dropdown when clicking outside
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#sedeMultiselect')) {
+          document.getElementById('sedeDropdown')?.classList.remove('open');
+        }
+      });
+    });
+
+    // ════ MULTI-SEDE DROPDOWN ════
+    function buildSedeDropdown(preselected = []) {
+      selectedSedeIds = [...preselected];
+      const dd = document.getElementById('sedeDropdown');
+      if (!dd) return;
+      dd.innerHTML = sedes.map(s => `
+        <label class="sede-multiselect-option">
+          <input type="checkbox" value="${s.id}" ${preselected.includes(s.id) ? 'checked' : ''}
+            onchange="onSedeCheck(this)">
+          ${MAINTEN.escapeHtml(s.nombre)}
+        </label>`).join('');
+      updateSedeLabel();
+    }
+
+    function toggleSedeDropdown() {
+      document.getElementById('sedeDropdown').classList.toggle('open');
+    }
+
+    function onSedeCheck(cb) {
+      if (cb.checked) {
+        if (!selectedSedeIds.includes(cb.value)) selectedSedeIds.push(cb.value);
+      } else {
+        selectedSedeIds = selectedSedeIds.filter(id => id !== cb.value);
+      }
+      updateSedeLabel();
+    }
+
+    function updateSedeLabel() {
+      const lbl = document.getElementById('sedeMultiselectLabel');
+      if (!lbl) return;
+      if (selectedSedeIds.length === 0) lbl.textContent = 'Seleccionar sedes...';
+      else if (selectedSedeIds.length === sedes.length) lbl.textContent = 'Todas las sedes';
+      else lbl.textContent = sedes.filter(s => selectedSedeIds.includes(s.id)).map(s => s.nombre).join(', ');
+    }
+
+    function setupHeader(profile) {
+      document.getElementById('headerActions').innerHTML = `
+        <button class="btn btn-primary" onclick="openCreateModal()">
+          ${MAINTEN.svgIcon('planes', 16)} Nuevo Plan
+        </button>`;
+    }
+
+    function setupFilters() {
+      if (MAINTEN.isAdmin() && sedes.length > 1) {
+        const sel = document.getElementById('filterSede');
+        sel.classList.remove('hidden');
+        sedes.forEach(s => { sel.innerHTML += `<option value="${s.id}">${MAINTEN.escapeHtml(s.nombre)}</option>`; });
+        sel.addEventListener('change', applyFilters);
+      }
+      document.getElementById('filterSearch').addEventListener('input', MAINTEN.debounce(applyFilters, 250));
+      document.getElementById('filterEstado').addEventListener('change', applyFilters);
+    }
+
+    function setupModal() {
+      MAINTEN.setupModalClose('planModal');
+      MAINTEN.populateSelect(document.getElementById('formTipoActivo'),
+        tipos.map(t => ({ value: t.id, label: t.nombre })), 'Seleccionar tipo...');
+      MAINTEN.populateSelect(document.getElementById('formFrecuencia'),
+        frecuencias.map(f => ({ value: f.id, label: f.nombre + ' (' + f.dias_intervalo + ' días)' })), 'Seleccionar...');
+      MAINTEN.populateSelect(document.getElementById('formResponsable'),
+        tecnicos.map(t => ({ value: t.id, label: t.nombre + ' ' + (t.apellido || '') })), 'Sin coordinador');
+      if (MAINTEN.isAdmin()) {
+        document.getElementById('formSedeGroup').classList.remove('hidden');
+        buildSedeDropdown([]);
+      }
+    }
+
+    async function loadPlanes() {
+      const sb = await MAINTEN.getSupabase();
+      const { data, error } = await MAINTEN.supabaseQuery(() => sb
+        .from('planes')
+        .select(`*, tipo_activo:tipos_activo(id, nombre), frecuencia:frecuencias(id, nombre, dias_intervalo), responsable:perfiles!responsable_id(id, nombre, apellido), sede:sedes(id, nombre)`)
+        .order('created_at', { ascending: false }));
+
+      if (error) {
+        console.error(error);
+        MAINTEN.showToast('Error al cargar planes', 'error');
+        if (error.isNetworkError) MAINTEN.showNetworkError(document.getElementById('planesGrid'));
+        return;
+      }
+      allPlanes = data || [];
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const search = document.getElementById('filterSearch').value.toLowerCase().trim();
+      const estado = document.getElementById('filterEstado').value;
+      const sede = document.getElementById('filterSede').value;
+
+      filteredPlanes = allPlanes.filter(p => {
+        if (search && ![p.nombre, p.descripcion, p.tipo_activo?.nombre].filter(Boolean).join(' ').toLowerCase().includes(search)) return false;
+        if (estado === 'activo' && !p.activo) return false;
+        if (estado === 'inactivo' && p.activo) return false;
+        if (sede) {
+          // support both sede_id (legacy) and sede_ids (array)
+          const ids = Array.isArray(p.sede_ids) ? p.sede_ids : (p.sede_id ? [p.sede_id] : []);
+          if (!ids.includes(sede)) return false;
+        }
+        return true;
+      });
+      renderCards();
+    }
+
+    function renderCards() {
+      const grid = document.getElementById('planesGrid');
+      if (filteredPlanes.length === 0) {
+        grid.innerHTML = `<div class="table-empty" style="grid-column:1/-1;">
+          <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <p>No se encontraron planes</p></div>`;
+        return;
+      }
+
+      grid.innerHTML = filteredPlanes.map(p => {
+        const freq = p.frecuencia ? p.frecuencia.nombre : '—';
+        const tipo = p.tipo_activo ? p.tipo_activo.nombre : '—';
+        const resp = p.responsable ? p.responsable.nombre + ' ' + (p.responsable.apellido || '') : 'Sin coordinador';
+        let cl = p.checklist; if (typeof cl === 'string') { try { cl = JSON.parse(cl); } catch(e) { cl = []; } }
+        const checkCount = Array.isArray(cl) ? cl.length : 0;
+        const sedeNombres = Array.isArray(p.sede_ids) && p.sede_ids.length
+          ? sedes.filter(s => p.sede_ids.includes(s.id)).map(s => s.nombre).join(', ')
+          : (p.sede?.nombre || '—');
+
+        return `
+          <div class="plan-card ${p.activo ? '' : 'inactive'}" onclick="showPlanDetail('${p.id}')">
+            <div class="plan-card-header">
+              <div class="plan-card-title">${MAINTEN.escapeHtml(p.nombre)}</div>
+              <div class="plan-card-badges">
+                ${p.activo ? '<span class="badge badge-activo">Activo</span>' : '<span class="badge badge-inactivo">Inactivo</span>'}
+                ${p.es_permanente ? '<span class="badge badge-permanente">Permanente</span>' : ''}
+              </div>
+            </div>
+            ${p.descripcion ? `<div class="plan-card-desc">${MAINTEN.escapeHtml(p.descripcion)}</div>` : ''}
+            <div class="plan-card-meta">
+              <span><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg> ${MAINTEN.escapeHtml(tipo)}</span>
+              <span><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${MAINTEN.escapeHtml(freq)}</span>
+              ${checkCount > 0 ? `<span>✓ ${checkCount} ítems</span>` : ''}
+            </div>
+            <div class="plan-card-footer">
+              <div class="next-date">
+                ${p.proxima_ejecucion ? `Próxima: <strong>${MAINTEN.formatDateShort(p.proxima_ejecucion)}</strong>` : 'Sin programar'}
+              </div>
+              <span class="text-xs text-muted">${MAINTEN.escapeHtml(sedeNombres)}</span>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // ════ DETAIL ════
+    function showPlanDetail(id) {
+      const p = allPlanes.find(x => x.id === id);
+      if (!p) return;
+
+      document.getElementById('viewCards').classList.add('hidden');
+      document.getElementById('viewDetail').classList.add('active');
+
+      const freq = p.frecuencia ? p.frecuencia.nombre + ' (' + p.frecuencia.dias_intervalo + ' días)' : '—';
+      const tipo = p.tipo_activo ? p.tipo_activo.nombre : '—';
+      const resp = p.responsable ? p.responsable.nombre + ' ' + (p.responsable.apellido || '') : 'Sin coordinador';
+      const sedeNombres = Array.isArray(p.sede_ids) && p.sede_ids.length
+        ? sedes.filter(s => p.sede_ids.includes(s.id)).map(s => s.nombre).join(', ')
+        : (p.sede?.nombre || '—');
+      const canToggle = MAINTEN.isAdmin() || (!p.es_permanente && MAINTEN.isSupervisor());
+      const isAdminOrSup = MAINTEN.isAdmin() || MAINTEN.isSupervisor();
+      const currentProfile = MAINTEN.getCurrentProfile();
+      // Admin puede borrar cualquier plan; supervisor solo los que él creó
+      const canDelete = MAINTEN.isAdmin() ||
+        (MAINTEN.isSupervisor() && p.creado_por === currentProfile?.id);
+
+      let rawChecklist = p.checklist;
+      if (typeof rawChecklist === 'string') { try { rawChecklist = JSON.parse(rawChecklist); } catch(e) { rawChecklist = []; } }
+      if (!Array.isArray(rawChecklist)) rawChecklist = [];
+
+      let checklistHTML = '';
+      if (rawChecklist.length > 0) {
+        checklistHTML = `<ul style="list-style:none; padding:0;">${rawChecklist.map((item, i) => `
+            <li style="padding:10px 0; border-bottom:1px solid var(--border-light); font-size:13px; display:flex; align-items:flex-start; gap:10px;">
+              <span style="width:20px; height:20px; border-radius:50%; background:var(--surface-hover); border:1px solid var(--border); display:inline-flex; align-items:center; justify-content:center; font-size:10px; font-weight:600; color:var(--text-2); flex-shrink:0; margin-top:1px;">${i + 1}</span>
+              <div style="flex:1;">
+                <div>${MAINTEN.escapeHtml(item.texto || item)}</div>
+                <div style="display:flex; gap:4px; margin-top:4px; flex-wrap:wrap;">
+                  ${item.requerido ? '<span style="font-size:10px; font-weight:600; padding:2px 7px; border-radius:99px; background:var(--danger-bg); color:#b91c1c;">Obligatorio</span>' : ''}
+                  ${item.requiere_foto ? '<span style="font-size:10px; font-weight:600; padding:2px 7px; border-radius:99px; background:var(--info-bg); color:var(--primary);">📷 Requiere foto</span>' : ''}
+                </div>
+              </div>
+            </li>`).join('')}
+          </ul>`;
+      } else {
+        checklistHTML = '<p class="text-xs text-muted" style="padding:8px 0;">Sin ítems de checklist definidos.</p>';
+      }
+
+      document.getElementById('detailContent').innerHTML = `
+        <div class="page-header">
+          <div>
+            <h1>${MAINTEN.escapeHtml(p.nombre)}</h1>
+            <div style="display:flex; gap:6px; margin-top:6px;">
+              ${p.activo ? '<span class="badge badge-activo">Activo</span>' : '<span class="badge badge-inactivo">Inactivo</span>'}
+              ${p.es_permanente ? '<span class="badge badge-permanente">Permanente</span>' : ''}
+            </div>
+          </div>
+          <div class="page-actions">
+            ${isAdminOrSup ? `<button class="btn btn-outline" onclick="openEditModal('${p.id}')">Editar</button>` : ''}
+            ${isAdminOrSup && !p.es_permanente ? `<button class="btn btn-primary" onclick="generarOTs('${p.id}')">Generar OTs</button>` : ''}
+            ${p.es_permanente ? `<span class="badge badge-permanente" style="padding:7px 12px; font-size:12px;">⟳ OTs automáticas</span>` : ''}
+            ${canToggle ? `<button class="btn ${p.activo ? 'btn-ghost text-danger' : 'btn-success'}" onclick="togglePlan('${p.id}', ${!p.activo})">
+              ${p.activo ? 'Desactivar' : 'Activar'}
+            </button>` : ''}
+            ${canDelete ? `<button class="btn btn-ghost text-danger" onclick="deletePlan('${p.id}')" title="Eliminar plan">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              Eliminar
+            </button>` : ''}
+          </div>
+        </div>
+
+        <div class="plan-info-grid">
+          <div class="plan-info-item"><div class="plan-info-label">Tipo de activo</div><div class="plan-info-value">${MAINTEN.escapeHtml(tipo)}</div></div>
+          <div class="plan-info-item"><div class="plan-info-label">Frecuencia</div><div class="plan-info-value">${MAINTEN.escapeHtml(freq)}</div></div>
+          <div class="plan-info-item"><div class="plan-info-label">Coordinador</div><div class="plan-info-value">${MAINTEN.escapeHtml(resp)}</div></div>
+          <div class="plan-info-item"><div class="plan-info-label">Centros / Sedes</div><div class="plan-info-value">${MAINTEN.escapeHtml(sedeNombres)}</div></div>
+          <div class="plan-info-item"><div class="plan-info-label">Tiempo estimado</div><div class="plan-info-value">${p.tiempo_estimado_hrs ? MAINTEN.formatHours(p.tiempo_estimado_hrs) : '—'}</div></div>
+          <div class="plan-info-item"><div class="plan-info-label">Próxima ejecución</div><div class="plan-info-value">${p.proxima_ejecucion ? MAINTEN.formatDate(p.proxima_ejecucion) : 'Sin programar'}</div></div>
+          <div class="plan-info-item"><div class="plan-info-label">Última ejecución</div><div class="plan-info-value">${p.ultima_ejecucion ? MAINTEN.formatDate(p.ultima_ejecucion) : '—'}</div></div>
+          <div class="plan-info-item"><div class="plan-info-label">Creado</div><div class="plan-info-value">${MAINTEN.formatDate(p.created_at)}</div></div>
+        </div>
+        ${p.descripcion ? `<div class="card mb-16"><div class="card-header"><h3 class="card-title">Descripción</h3></div><p style="font-size:13px; color:var(--text-2); white-space:pre-wrap;">${MAINTEN.escapeHtml(p.descripcion)}</p></div>` : ''}
+
+        <div class="detail-tabs">
+          <button class="detail-tab active" onclick="switchTab('tabChecklist', this)">Checklist (${rawChecklist.length} ítems)</button>
+          <button class="detail-tab" onclick="switchTab('tabHistorial', this)">Historial de ejecuciones</button>
+          <button class="detail-tab" onclick="switchTab('tabOTs', this)">Órdenes de Trabajo</button>
+        </div>
+
+        <div id="tabChecklist" class="detail-tab-panel active">
+          <div class="card"><div class="card-body">${checklistHTML}</div></div>
+        </div>
+
+        <div id="tabHistorial" class="detail-tab-panel">
+          <div class="card">
+            <div class="card-body">
+              <div id="historialContent"><div class="loading-overlay"><div class="spinner"></div><span>Cargando historial...</span></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tabOTs" class="detail-tab-panel">
+          <div class="card">
+            <div class="card-body">
+              <div id="otsContent"><div class="loading-overlay"><div class="spinner"></div><span>Cargando OTs...</span></div></div>
+            </div>
+          </div>
+        </div>`;
+
+      // Load history and OTs async
+      loadPlanHistorial(p);
+      loadPlanOTs(p.id);
+
+      // Permanent plans: auto-generate if proxima_ejecucion has arrived
+      if (p.es_permanente && p.activo && p.proxima_ejecucion && p.proxima_ejecucion <= MAINTEN.today()) {
+        generarOTs(p.id, true);
+      }
+    }
+
+    function switchTab(panelId, btn) {
+      document.querySelectorAll('.detail-tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.detail-tab').forEach(b => b.classList.remove('active'));
+      document.getElementById(panelId).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    async function loadPlanHistorial(plan) {
+      const sb = await MAINTEN.getSupabase();
+      const container = document.getElementById('historialContent');
+      if (!container) return;
+
+      // Get activos that match this plan's tipo and sedes
+      const sedeIds = Array.isArray(plan.sede_ids) && plan.sede_ids.length
+        ? plan.sede_ids
+        : (plan.sede_id ? [plan.sede_id] : []);
+
+      let activosQuery = sb.from('activos').select('id').eq('tipo_activo_id', plan.tipo_activo_id);
+      if (sedeIds.length) activosQuery = activosQuery.in('sede_id', sedeIds);
+      const { data: actData } = await activosQuery;
+
+      const activoIds = (actData || []).map(a => a.id);
+      if (!activoIds.length) {
+        container.innerHTML = `<div class="history-empty">No hay activos de este tipo en las sedes asignadas.</div>`;
+        return;
+      }
+
+      const { data, error } = await sb
+        .from('registros_mantenimiento')
+        .select(`id, fecha_realizado, descripcion_trabajo, duracion_hrs, costo_clp,
+          activo:activos(id, codigo, nombre),
+          tecnico:perfiles!tecnico_id(id, nombre, apellido)`)
+        .in('activo_id', activoIds)
+        .order('fecha_realizado', { ascending: false })
+        .limit(100);
+
+      if (error || !data?.length) {
+        container.innerHTML = `<div class="history-empty">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto 8px; display:block; opacity:.4;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Sin ejecuciones registradas aún</div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <table class="history-table">
+          <thead><tr>
+            <th>Fecha</th><th>Activo</th><th>Técnico</th><th>Observaciones</th><th>Duración</th><th>Costo</th>
+          </tr></thead>
+          <tbody>${data.map(r => `
+            <tr>
+              <td style="white-space:nowrap;">${MAINTEN.formatDate(r.fecha_realizado)}</td>
+              <td>${r.activo ? `<strong>${MAINTEN.escapeHtml(r.activo.codigo)}</strong><br><span class="text-xs text-muted">${MAINTEN.escapeHtml(r.activo.nombre)}</span>` : '—'}</td>
+              <td>${r.tecnico ? MAINTEN.escapeHtml(r.tecnico.nombre + ' ' + (r.tecnico.apellido || '')) : '—'}</td>
+              <td style="max-width:280px; font-size:12px; color:var(--text-2);">${MAINTEN.escapeHtml(r.descripcion_trabajo || '')}</td>
+              <td>${r.duracion_hrs ? MAINTEN.formatHours(r.duracion_hrs) : '—'}</td>
+              <td>${r.costo_clp ? MAINTEN.formatCLP(r.costo_clp) : '—'}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+
+    async function loadPlanOTs(planId) {
+      const sb = await MAINTEN.getSupabase();
+      const { data, error } = await sb
+        .from('ordenes_trabajo')
+        .select(`id, numero, titulo, estado, fecha_programada, fecha_vencimiento, activo:activos(id, codigo, nombre), tecnico:perfiles!tecnico_id(id, nombre, apellido), sede:sedes(id, nombre)`)
+        .eq('plan_id', planId)
+        .order('fecha_programada', { ascending: false })
+        .limit(50);
+
+      const container = document.getElementById('otsContent');
+      if (!container) return;
+
+      if (error || !data?.length) {
+        container.innerHTML = `<div class="history-empty">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto 8px; display:block; opacity:.4;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          No se han generado OTs para este plan aún.<br>
+          <span style="font-size:12px; margin-top:4px; display:block;">Usa el botón <strong>"Generar OTs"</strong> para crear las órdenes del próximo período.</span></div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <table class="history-table">
+          <thead><tr>
+            <th>N° OT</th><th>Activo</th><th>Sede</th><th>Estado</th><th>F. Programada</th><th>Técnico</th>
+          </tr></thead>
+          <tbody>${data.map(o => `
+            <tr>
+              <td><a href="ordenes.html#ot=${encodeURIComponent(o.numero)}" style="color:var(--primary); font-family:var(--font-mono); font-size:12px;">${MAINTEN.escapeHtml(o.numero)}</a></td>
+              <td>${o.activo ? `<strong>${MAINTEN.escapeHtml(o.activo.codigo)}</strong><br><span class="text-xs text-muted">${MAINTEN.escapeHtml(o.activo.nombre)}</span>` : '—'}</td>
+              <td>${o.sede ? MAINTEN.escapeHtml(o.sede.nombre) : '—'}</td>
+              <td>${MAINTEN.badgeEstadoOT(o.estado)}</td>
+              <td style="white-space:nowrap;">${MAINTEN.formatDate(o.fecha_programada)}</td>
+              <td>${o.tecnico ? MAINTEN.escapeHtml(o.tecnico.nombre + ' ' + (o.tecnico.apellido || '')) : '<span class="text-muted">Todos los técnicos</span>'}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+
+    // ════ GENERAR OTs ════
+
+    // Generates an OT code — tries the RPC first, falls back to local timestamp code
+    let _otCounter = 0;
+    async function nextOTCode(sb) {
+      const { data, error } = await sb.rpc('generar_codigo', {
+        p_empresa_id: MAINTEN.getEmpresaId(), p_prefijo: 'OT'
+      });
+      if (!error && data) return { code: data, usedFallback: false };
+
+      // Fallback: OT + date + counter (unique within this session)
+      _otCounter++;
+      const d = new Date();
+      const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+      return { code: `OT${stamp}-${String(_otCounter).padStart(3,'0')}`, usedFallback: true };
+    }
+
+    async function generarOTs(planId, silent = false) {
+      const p = allPlanes.find(x => x.id === planId);
+      if (!p) return;
+
+      if (!silent) {
+        const ok = await MAINTEN.confirmDialog(
+          `Se crearán OTs para todos los activos de tipo "${p.tipo_activo?.nombre || '—'}" en las sedes asignadas.\n\nLas OTs quedarán sin asignar a un técnico específico — cualquier técnico podrá completarlas.\n\n¿Continuar?`,
+          'Generar Órdenes de Trabajo'
+        );
+        if (!ok) return;
+      }
+
+      const sb = await MAINTEN.getSupabase();
+      const sedeIds = Array.isArray(p.sede_ids) && p.sede_ids.length ? p.sede_ids : (p.sede_id ? [p.sede_id] : []);
+
+      if (!sedeIds.length) {
+        MAINTEN.showToast('El plan no tiene sedes asignadas', 'error');
+        return;
+      }
+
+      const { data: activosData, error: activosErr } = await sb
+        .from('activos')
+        .select('id, codigo, nombre, sede_id')
+        .eq('tipo_activo_id', p.tipo_activo_id)
+        .eq('estado', 'Activo')
+        .in('sede_id', sedeIds);
+
+      if (activosErr || !activosData?.length) {
+        MAINTEN.showToast('No se encontraron activos activos para este tipo en las sedes seleccionadas', 'warning');
+        return;
+      }
+
+      const fechaProg = p.proxima_ejecucion || MAINTEN.today();
+      const frecDias = p.frecuencia?.dias_intervalo || 30;
+      const fechaVenc = new Date(fechaProg);
+      fechaVenc.setDate(fechaVenc.getDate() + frecDias);
+      const fechaVencStr = fechaVenc.toISOString().split('T')[0];
+
+      const planChecklist = (typeof p.checklist === 'string'
+        ? (() => { try { return JSON.parse(p.checklist); } catch(e) { return []; } })()
+        : p.checklist) || [];
+
+      let created = 0;
+      let errors = 0;
+      let usedFallback = false;
+
+      for (const activo of activosData) {
+        const { code: numero, usedFallback: fb } = await nextOTCode(sb);
+        if (fb) usedFallback = true;
+
+        const { error: otErr } = await sb.from('ordenes_trabajo').insert({
+          empresa_id:        MAINTEN.getEmpresaId(),
+          sede_id:           activo.sede_id,
+          activo_id:         activo.id,
+          plan_id:           planId,
+          numero,
+          titulo:            p.nombre + ' — ' + activo.codigo,
+          tipo:              'Preventiva',
+          prioridad:         'Media',
+          estado:            'Pendiente',
+          tecnico_id:        null,
+          fecha_programada:  fechaProg,
+          fecha_vencimiento: fechaVencStr,
+          descripcion:       p.descripcion || null,
+          checklist_snapshot: planChecklist,
+          periodo_anio:      new Date(fechaProg).getFullYear(),
+          periodo_mes:       new Date(fechaProg).getMonth() + 1,
+          creado_por:        MAINTEN.getCurrentProfile().id,
+        });
+        if (otErr) { console.error('insert OT:', otErr); errors++; } else { created++; }
+      }
+
+      if (created > 0) {
+        await sb.from('planes').update({ proxima_ejecucion: fechaVencStr, ultima_ejecucion: MAINTEN.today() }).eq('id', planId);
+        const msg = `${created} OT${created > 1 ? 's' : ''} generada${created > 1 ? 's' : ''} correctamente${errors ? ' (' + errors + ' errores)' : ''}`;
+        MAINTEN.showToast(msg + (usedFallback ? ' (código local)' : ''), 'success');
+        // Reload data and re-render the full detail so badges/buttons reflect the latest state
+        await loadPlanes();
+        showPlanDetail(planId);
+      } else {
+        MAINTEN.showToast('No se pudieron crear las OTs. Revisa la consola.', 'error');
+      }
+    }
+
+    async function deletePlan(id) {
+      const p = allPlanes.find(x => x.id === id);
+      if (!p) return;
+      const ok = await MAINTEN.confirmDialog(
+        `¿Eliminar el plan "${p.nombre}"?\n\nLas OTs y registros de mantenimiento asociados no serán eliminados.`,
+        'Eliminar plan'
+      );
+      if (!ok) return;
+      try {
+        const sb = await MAINTEN.getSupabase();
+        const { error } = await sb.from('planes').delete().eq('id', id);
+        if (error) throw error;
+        MAINTEN.showToast('Plan eliminado', 'success');
+        await loadPlanes();
+        showCardsView();
+      } catch (err) {
+        console.error(err);
+        MAINTEN.showToast('Error al eliminar: ' + (err.message || err), 'error');
+      }
+    }
+
+    function showCardsView() {
+      document.getElementById('viewCards').classList.remove('hidden');
+      document.getElementById('viewDetail').classList.remove('active');
+    }
+
+    // ════ CRUD ════
+    function openCreateModal() {
+      editingId = null;
+      document.getElementById('modalTitle').textContent = 'Nuevo Plan';
+      document.getElementById('planForm').reset();
+      document.getElementById('formPlanId').value = '';
+      checklistItems = [];
+      renderChecklist();
+      const d = new Date(); d.setDate(d.getDate() + 7);
+      document.getElementById('formProximaEjec').value = d.toISOString().split('T')[0];
+      document.getElementById('btnSavePlan').textContent = 'Crear plan';
+      if (MAINTEN.isAdmin()) buildSedeDropdown([]);
+      MAINTEN.openModal('planModal');
+    }
+
+    function openEditModal(id) {
+      const p = allPlanes.find(x => x.id === id);
+      if (!p) return;
+      editingId = id;
+      document.getElementById('modalTitle').textContent = 'Editar Plan';
+      document.getElementById('formPlanId').value = id;
+      document.getElementById('formNombre').value = p.nombre;
+      document.getElementById('formTipoActivo').value = p.tipo_activo_id || '';
+      document.getElementById('formFrecuencia').value = p.frecuencia_id || '';
+      document.getElementById('formResponsable').value = p.responsable_id || '';
+      document.getElementById('formTiempoEst').value = p.tiempo_estimado_hrs || '';
+      document.getElementById('formProximaEjec').value = p.proxima_ejecucion || '';
+      document.getElementById('formDescripcion').value = p.descripcion || '';
+      document.getElementById('formPermanente').checked = p.es_permanente;
+
+      if (MAINTEN.isAdmin()) {
+        const preselected = Array.isArray(p.sede_ids) && p.sede_ids.length
+          ? p.sede_ids
+          : (p.sede_id ? [p.sede_id] : []);
+        buildSedeDropdown(preselected);
+      }
+
+      let rawCl = p.checklist;
+      if (typeof rawCl === 'string') { try { rawCl = JSON.parse(rawCl); } catch(e) { rawCl = []; } }
+      checklistItems = Array.isArray(rawCl) ? [...rawCl] : [];
+      renderChecklist();
+      document.getElementById('btnSavePlan').textContent = 'Guardar cambios';
+      MAINTEN.openModal('planModal');
+    }
+
+    function addChecklistItem() {
+      checklistItems.push({ id: MAINTEN.uuid(), texto: '', requerido: false, requiere_foto: false });
+      renderChecklist();
+      const inputs = document.querySelectorAll('.checklist-builder-item input[type="text"]');
+      if (inputs.length) inputs[inputs.length - 1].focus();
+    }
+
+    function removeChecklistItem(idx) {
+      checklistItems.splice(idx, 1);
+      renderChecklist();
+    }
+
+    function renderChecklist() {
+      const ul = document.getElementById('checklistBuilder');
+      ul.innerHTML = checklistItems.map((item, i) => `
+        <li class="checklist-builder-item">
+          <input type="text" class="form-input" value="${MAINTEN.escapeHtml(item.texto || '')}" placeholder="Descripción del ítem" onchange="checklistItems[${i}].texto = this.value">
+          <label class="form-check" style="min-width:fit-content;" title="Ítem obligatorio">
+            <input type="checkbox" ${item.requerido ? 'checked' : ''} onchange="checklistItems[${i}].requerido = this.checked">
+            <span class="text-xs">Req.</span>
+          </label>
+          <label class="form-check" style="min-width:fit-content;" title="Requiere foto de evidencia">
+            <input type="checkbox" ${item.requiere_foto ? 'checked' : ''} onchange="checklistItems[${i}].requiere_foto = this.checked">
+            <span class="text-xs" style="display:inline-flex; align-items:center; gap:2px;">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>Foto
+            </span>
+          </label>
+          <button type="button" class="btn-remove" onclick="removeChecklistItem(${i})">
+            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </li>`).join('');
+    }
+
+    async function savePlan() {
+      const btn = document.getElementById('btnSavePlan');
+      const nombre = document.getElementById('formNombre').value.trim();
+      const tipo_activo_id = document.getElementById('formTipoActivo').value;
+      const frecuencia_id = document.getElementById('formFrecuencia').value;
+      const responsable_id = document.getElementById('formResponsable').value || null;
+      const tiempo_estimado_hrs = document.getElementById('formTiempoEst').value ? parseFloat(document.getElementById('formTiempoEst').value) : null;
+      const proxima_ejecucion = document.getElementById('formProximaEjec').value;
+      const descripcion = document.getElementById('formDescripcion').value.trim();
+      const es_permanente = document.getElementById('formPermanente').checked;
+
+      if (!nombre) { MAINTEN.showToast('El nombre es obligatorio', 'error'); return; }
+      if (!tipo_activo_id) { MAINTEN.showToast('Selecciona un tipo de activo', 'error'); return; }
+      if (!frecuencia_id) { MAINTEN.showToast('Selecciona una frecuencia', 'error'); return; }
+      if (!proxima_ejecucion) { MAINTEN.showToast('La próxima ejecución es obligatoria', 'error'); return; }
+
+      let sede_id;
+      let sede_ids;
+      if (MAINTEN.isAdmin()) {
+        if (!selectedSedeIds.length) { MAINTEN.showToast('Selecciona al menos una sede', 'error'); return; }
+        sede_ids = selectedSedeIds;
+        sede_id = selectedSedeIds[0]; // legacy compat
+      } else {
+        sede_id = MAINTEN.getSedeId();
+        sede_ids = [sede_id];
+      }
+
+      // Sync checklist text from inputs
+      document.querySelectorAll('.checklist-builder-item input[type="text"]').forEach((inp, i) => {
+        if (checklistItems[i]) checklistItems[i].texto = inp.value;
+      });
+      const checklist = checklistItems.filter(c => c.texto.trim());
+
+      const record = {
+        empresa_id: MAINTEN.getEmpresaId(),
+        sede_id, sede_ids, tipo_activo_id,
+        frecuencia_id: parseInt(frecuencia_id),
+        responsable_id, nombre,
+        descripcion: descripcion || null,
+        tiempo_estimado_hrs, es_permanente,
+        checklist: checklist,
+        proxima_ejecucion,
+      };
+
+      // Detect if plan is transitioning to permanent for the first time
+      const wasPermanent = editingId
+        ? (allPlanes.find(p => p.id === editingId)?.es_permanente || false)
+        : false;
+      const becomingPermanent = es_permanente && !wasPermanent;
+
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+
+      try {
+        const sb = await MAINTEN.getSupabase();
+        let error;
+        let savedId = editingId;
+
+        if (editingId) {
+          ({ error } = await sb.from('planes').update(record).eq('id', editingId));
+        } else {
+          record.activo = true;
+          record.creado_por = MAINTEN.getCurrentProfile().id;
+          const { data: ins, error: insErr } = await sb.from('planes').insert(record).select('id').single();
+          error = insErr;
+          if (!error) savedId = ins.id;
+        }
+        if (error) throw error;
+
+        MAINTEN.closeModal('planModal');
+        await loadPlanes();
+
+        // Verify es_permanente was actually persisted
+        const savedPlan = allPlanes.find(x => x.id === savedId);
+        const confirmedPermanent = savedPlan?.es_permanente || false;
+
+        if (confirmedPermanent !== es_permanente) {
+          // DB didn't accept es_permanente — force a direct update
+          await sb.from('planes').update({ es_permanente }).eq('id', savedId);
+          await loadPlanes();
+        }
+
+        MAINTEN.showToast(editingId ? 'Plan actualizado' : 'Plan creado', 'success');
+
+        const finalPermanent = allPlanes.find(x => x.id === savedId)?.es_permanente || false;
+        if (finalPermanent && savedId) {
+          showPlanDetail(savedId);
+          if (becomingPermanent) {
+            setTimeout(() => generarOTs(savedId, true), 150);
+          }
+        } else {
+          showCardsView();
+        }
+      } catch (err) {
+        console.error(err);
+        MAINTEN.showToast('Error al guardar: ' + (err.message || err), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = editingId ? 'Guardar cambios' : 'Crear plan';
+      }
+    }
+
+    async function togglePlan(id, activate) {
+      const ok = await MAINTEN.confirmDialog(`¿${activate ? 'Activar' : 'Desactivar'} este plan?`, `${activate ? 'Activar' : 'Desactivar'} plan`);
+      if (!ok) return;
+      try {
+        const sb = await MAINTEN.getSupabase();
+        const { error } = await sb.from('planes').update({ activo: activate }).eq('id', id);
+        if (error) throw error;
+        MAINTEN.showToast(`Plan ${activate ? 'activado' : 'desactivado'}`, 'success');
+        await loadPlanes();
+        showCardsView();
+      } catch (err) {
+        MAINTEN.showToast('Error: ' + err.message, 'error');
+      }
+    }
+  </script>
+</body>
+</html>

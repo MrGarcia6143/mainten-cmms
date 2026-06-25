@@ -1,0 +1,5 @@
+# Credenciales - nunca subir al repo
+js/config.js
+
+# Archivos temporales de Supabase CLI
+supabase/.temp/

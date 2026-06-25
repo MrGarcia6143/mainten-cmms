@@ -1,0 +1,631 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAINTEN — Mantenimientos</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .mant-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .mant-stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      text-align: center;
+    }
+    .mant-stat-value { font-size: 22px; font-weight: 700; font-family: var(--font-mono); }
+    .mant-stat-label { font-size: 11px; color: var(--text-2); text-transform: uppercase; margin-top: 2px; }
+
+    .detail-row { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--text-2); margin-top: 6px; }
+    .detail-row span { display: flex; align-items: center; gap: 4px; }
+
+    /* Photo upload */
+    .reg-fotos-area {
+      border: 2px dashed var(--border); border-radius: var(--radius-md);
+      padding: 16px; text-align: center; cursor: pointer;
+      color: var(--text-2); font-size: 13px; transition: border-color .15s, color .15s;
+    }
+    .reg-fotos-area:hover { border-color: #0d9488; color: #0d9488; }
+    .reg-fotos-preview { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .reg-foto-thumb { position: relative; width: 72px; height: 72px; flex-shrink: 0; }
+    .reg-foto-thumb img { width: 72px; height: 72px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+    .reg-foto-thumb .btn-remove-foto {
+      position: absolute; top: -6px; right: -6px;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--danger); color: #fff; border: none;
+      cursor: pointer; font-size: 12px; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .reg-file-icon {
+      width: 72px; height: 72px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 10px; color: var(--text-2); background: var(--surface-hover); text-align: center; padding: 4px; gap: 4px;
+    }
+    .reg-file-icon svg { width: 28px; height: 28px; stroke: var(--text-3); fill: none; stroke-width: 1.5; }
+
+    /* Activo multi-select picker */
+    .activos-picker {
+      border: 1px solid var(--border); border-radius: var(--radius-md);
+      max-height: 168px; overflow-y: auto;
+    }
+    .activo-pick-item {
+      display: flex; align-items: center; gap: 9px;
+      padding: 7px 12px; cursor: pointer; font-size: 13px;
+      border-bottom: 1px solid var(--border); transition: background .1s;
+    }
+    .activo-pick-item:last-child { border-bottom: none; }
+    .activo-pick-item:hover { background: var(--surface-hover); }
+    .activo-pick-item input[type="checkbox"] { width: 15px; height: 15px; flex-shrink: 0; accent-color: #0d9488; cursor: pointer; }
+    .activo-pick-item label { cursor: pointer; flex: 1; line-height: 1.3; }
+    .activo-pick-item .pick-code { font-weight: 600; margin-right: 4px; }
+    .activo-pick-item .pick-name { color: var(--text-2); font-size: 12px; }
+    .activos-picker-empty { padding: 20px; text-align: center; color: var(--text-3); font-size: 13px; }
+    .picker-selected-count { font-size: 12px; color: var(--text-2); margin-top: 6px; }
+    .picker-selected-count strong { color: #0d9488; }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <main class="main-content">
+
+      <div class="page-header">
+        <div>
+          <h1>Registros de Mantenimiento</h1>
+          <p class="subtitle">Historial completo de mantenimientos preventivos y correctivos</p>
+        </div>
+        <div class="page-actions" id="headerActions"></div>
+      </div>
+
+      <!-- Summary -->
+      <div class="mant-summary" id="summary"></div>
+
+      <!-- Filters -->
+      <div class="filters-bar">
+        <div class="filter-search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="filterSearch" placeholder="Buscar por activo, técnico, descripción...">
+        </div>
+        <select class="filter-select" id="filterTipo">
+          <option value="">Tipo</option>
+          <option value="Preventivo">Preventivo</option>
+          <option value="Correctivo">Correctivo</option>
+          <option value="Predictivo">Predictivo</option>
+          <option value="Emergencia">Emergencia</option>
+        </select>
+        <select class="filter-select" id="filterActivo"><option value="">Todos los activos</option></select>
+        <input type="month" class="filter-select" id="filterMes" style="min-width:150px;">
+        <select class="filter-select hidden" id="filterSede"><option value="">Todas las sedes</option></select>
+        <button class="btn btn-ghost btn-sm" id="btnClearFilters" style="display:none;">Limpiar</button>
+      </div>
+
+      <!-- Table -->
+      <div class="table-container">
+        <table class="data-table" id="mantTable">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Activo</th>
+              <th>Tipo</th>
+              <th>Descripción</th>
+              <th>Técnico</th>
+              <th>Duración</th>
+              <th>Costo</th>
+              <th>Retraso</th>
+            </tr>
+          </thead>
+          <tbody id="mantBody">
+            <tr><td colspan="8"><div class="loading-overlay"><div class="spinner spinner-lg"></div><span>Cargando registros...</span></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination" id="pagination" style="display:none;">
+        <span class="pagination-info" id="paginationInfo"></span>
+        <div class="pagination-buttons" id="paginationButtons"></div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ═══ MODAL: Nuevo Registro ═══ -->
+  <div class="modal-overlay" id="registroModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 class="modal-title">Nuevo Registro de Mantenimiento</h3>
+        <button class="modal-close" onclick="MAINTEN.closeModal('registroModal')">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="registroForm" novalidate>
+          <!-- Selección de activos (multi) -->
+          <div class="form-group">
+            <label class="form-label">Activos <span class="required">*</span></label>
+            <div class="form-row" style="margin-bottom:8px; gap:8px;">
+              <select id="regFiltroTipo" class="form-select" style="flex:1;"></select>
+              <input type="text" id="regBuscarActivo" class="form-input" placeholder="Buscar activo..." style="flex:1;">
+            </div>
+            <div class="activos-picker" id="regActivosPicker"></div>
+            <p class="picker-selected-count" id="regSelectedCount"><strong>0</strong> activos seleccionados</p>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="regTipo">Tipo <span class="required">*</span></label>
+            <select id="regTipo" class="form-select">
+              <option value="">Seleccionar...</option>
+              <option value="Preventivo">Preventivo</option>
+              <option value="Correctivo">Correctivo</option>
+              <option value="Predictivo">Predictivo</option>
+              <option value="Emergencia">Emergencia</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="regFecha">Fecha <span class="required">*</span></label>
+              <input type="date" id="regFecha" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="regTecnico">Técnico <span class="required">*</span></label>
+              <select id="regTecnico" class="form-select"></select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="regDuracion">Duración (horas)</label>
+              <input type="number" id="regDuracion" class="form-input" step="0.5" min="0">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="regCosto">Costo (CLP)</label>
+              <input type="number" id="regCosto" class="form-input" min="0">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="regDescripcion">Descripción del trabajo <span class="required">*</span></label>
+            <textarea id="regDescripcion" class="form-textarea" rows="3" placeholder="Mínimo 5 caracteres..."></textarea>
+          </div>
+
+          <div class="form-group" id="regFalloGroup" style="display:none;">
+            <label class="form-label" for="regFallo">Descripción del fallo</label>
+            <textarea id="regFallo" class="form-textarea" rows="2"></textarea>
+          </div>
+
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Archivos adjuntos <span class="required">*</span></label>
+            <div class="reg-fotos-area" onclick="document.getElementById('regFotosInput').click()">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 5px; display:block;"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+              Haz clic para seleccionar archivos (PNG, JPG, PDF, Excel)
+            </div>
+            <input type="file" id="regFotosInput" multiple
+              accept="image/png,image/jpeg,image/webp,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              style="display:none;" onchange="previewRegFotos(this)">
+            <div class="reg-fotos-preview" id="regFotosPreview"></div>
+            <p class="text-xs text-danger" style="margin-top:4px;">Se requiere al menos un archivo adjunto para guardar el registro.</p>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="MAINTEN.closeModal('registroModal')">Cancelar</button>
+        <button class="btn btn-primary" id="btnSaveReg" onclick="saveRegistro()">Guardar registro</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+  import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+  window.supabase = { createClient };
+</script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/utils.js"></script>
+
+  <script>
+    let allRegistros = [];
+    let filteredRegistros = [];
+    let activosList = [];
+    let tipos = [];
+    let tecnicos = [];
+    let sedes = [];
+    let currentPage = 1;
+    const PAGE_SIZE = 25;
+    let regFotosFiles = [];
+
+    MAINTEN.initPage({ navId: 'mantenimientos' }).then(async ({ profile }) => {
+      if (!profile) return;
+
+      const sb = MAINTEN.supabase();
+      const [activosRes, tecs, ss, tiposData] = await Promise.all([
+        sb.from('activos').select('id, codigo, nombre, sede_id, tipo_activo_id').eq('estado', 'Activo').order('codigo'),
+        MAINTEN.loadTecnicos(),
+        MAINTEN.loadSedes(),
+        MAINTEN.loadTiposActivo()
+      ]);
+      activosList = activosRes.data || [];
+      tecnicos = tecs;
+      sedes = ss;
+      tipos = tiposData;
+
+      setupUI(profile);
+      MAINTEN.watchLoadingTimeout('mantBody', 'mantBody', 10000);
+      await loadRegistros();
+    });
+
+    function setupUI(profile) {
+      // Header actions
+      if (['admin', 'supervisor', 'tecnico'].includes(profile.rol)) {
+        document.getElementById('headerActions').innerHTML = `
+          <button class="btn btn-outline" onclick="exportCSV()">Exportar CSV</button>
+          <button class="btn btn-primary" onclick="openRegistroModal()">
+            ${MAINTEN.svgIcon('mantenimientos', 16)} Nuevo Registro
+          </button>`;
+      }
+
+      // Activo filter (table)
+      const actSel = document.getElementById('filterActivo');
+      activosList.forEach(a => { actSel.innerHTML += `<option value="${a.id}">${MAINTEN.escapeHtml(a.codigo + ' — ' + a.nombre)}</option>`; });
+
+      // Sede filter
+      if (MAINTEN.isAdmin() && sedes.length > 1) {
+        const sSel = document.getElementById('filterSede');
+        sSel.classList.remove('hidden');
+        sedes.forEach(s => { sSel.innerHTML += `<option value="${s.id}">${MAINTEN.escapeHtml(s.nombre)}</option>`; });
+        sSel.addEventListener('change', applyFilters);
+      }
+
+      // Modal
+      MAINTEN.setupModalClose('registroModal');
+      MAINTEN.populateSelect(document.getElementById('regFiltroTipo'),
+        tipos.map(t => ({ value: t.id, label: t.nombre })), 'Todos los tipos de activo');
+      MAINTEN.populateSelect(document.getElementById('regTecnico'),
+        tecnicos.map(t => ({ value: t.id, label: t.nombre + ' ' + (t.apellido || '') })), 'Seleccionar...');
+
+      document.getElementById('regFiltroTipo').addEventListener('change', () => renderActivosPicker());
+      document.getElementById('regBuscarActivo').addEventListener('input', MAINTEN.debounce(() => renderActivosPicker(), 200));
+
+      document.getElementById('regFecha').value = MAINTEN.today();
+      document.getElementById('regTipo').addEventListener('change', (e) => {
+        document.getElementById('regFalloGroup').style.display = ['Correctivo', 'Emergencia'].includes(e.target.value) ? '' : 'none';
+      });
+
+      // Filter events
+      document.getElementById('filterSearch').addEventListener('input', MAINTEN.debounce(applyFilters, 250));
+      document.getElementById('filterTipo').addEventListener('change', applyFilters);
+      document.getElementById('filterActivo').addEventListener('change', applyFilters);
+      document.getElementById('filterMes').addEventListener('change', applyFilters);
+      document.getElementById('btnClearFilters').addEventListener('click', clearFilters);
+    }
+
+    function renderActivosPicker(preselected = []) {
+      const tipoId = document.getElementById('regFiltroTipo').value;
+      const buscar = document.getElementById('regBuscarActivo').value.toLowerCase().trim();
+      const picker = document.getElementById('regActivosPicker');
+
+      const lista = activosList.filter(a => {
+        if (tipoId && a.tipo_activo_id !== tipoId) return false;
+        if (buscar) {
+          const h = (a.codigo + ' ' + a.nombre).toLowerCase();
+          if (!h.includes(buscar)) return false;
+        }
+        return true;
+      });
+
+      if (!lista.length) {
+        picker.innerHTML = '<div class="activos-picker-empty">Sin activos que coincidan</div>';
+        updatePickerCount();
+        return;
+      }
+
+      picker.innerHTML = lista.map(a => `
+        <div class="activo-pick-item" onclick="toggleActivoPick('${a.id}')">
+          <input type="checkbox" id="pick_${a.id}" value="${a.id}"
+            ${preselected.includes(a.id) ? 'checked' : ''}
+            onclick="event.stopPropagation(); updatePickerCount()">
+          <label for="pick_${a.id}">
+            <span class="pick-code">${MAINTEN.escapeHtml(a.codigo)}</span>
+            <span class="pick-name">${MAINTEN.escapeHtml(a.nombre)}</span>
+          </label>
+        </div>`).join('');
+
+      updatePickerCount();
+    }
+
+    function toggleActivoPick(id) {
+      const cb = document.getElementById('pick_' + id);
+      if (cb) { cb.checked = !cb.checked; updatePickerCount(); }
+    }
+
+    function updatePickerCount() {
+      const count = document.querySelectorAll('#regActivosPicker input[type="checkbox"]:checked').length;
+      document.getElementById('regSelectedCount').innerHTML =
+        `<strong>${count}</strong> activo${count !== 1 ? 's' : ''} seleccionado${count !== 1 ? 's' : ''}`;
+    }
+
+    function getSelectedActivos() {
+      return Array.from(document.querySelectorAll('#regActivosPicker input[type="checkbox"]:checked'))
+        .map(cb => cb.value);
+    }
+
+    async function loadRegistros() {
+      const sb = MAINTEN.supabase();
+      const { data, error } = await MAINTEN.supabaseQuery(() => sb
+        .from('registros_mantenimiento')
+        .select(`*, activo:activos(id, codigo, nombre), tecnico:perfiles!tecnico_id(id, nombre, apellido), sede:sedes(id, nombre)`)
+        .order('fecha_realizado', { ascending: false }));
+
+      if (error) {
+        console.error(error);
+        MAINTEN.showToast('Error al cargar registros', 'error');
+        if (error.isNetworkError) MAINTEN.showNetworkError(document.getElementById('mantBody'));
+        return;
+      }
+      allRegistros = data || [];
+      applyFilters();
+      renderSummary();
+    }
+
+    function renderSummary() {
+      const total = allRegistros.length;
+      const prev = allRegistros.filter(r => r.tipo === 'Preventivo').length;
+      const corr = allRegistros.filter(r => r.tipo === 'Correctivo').length;
+      const totalCost = allRegistros.reduce((s, r) => s + (Number(r.costo_clp) || 0), 0);
+      const totalHrs = allRegistros.reduce((s, r) => s + (Number(r.duracion_hrs) || 0), 0);
+      const conRetraso = allRegistros.filter(r => r.realizado_con_retraso).length;
+
+      document.getElementById('summary').innerHTML = `
+        <div class="mant-stat"><div class="mant-stat-value">${total}</div><div class="mant-stat-label">Total registros</div></div>
+        <div class="mant-stat"><div class="mant-stat-value text-info">${prev}</div><div class="mant-stat-label">Preventivos</div></div>
+        <div class="mant-stat"><div class="mant-stat-value text-warning">${corr}</div><div class="mant-stat-label">Correctivos</div></div>
+        <div class="mant-stat"><div class="mant-stat-value">${MAINTEN.formatHours(totalHrs)}</div><div class="mant-stat-label">Horas totales</div></div>
+        <div class="mant-stat"><div class="mant-stat-value">${MAINTEN.formatCLP(totalCost)}</div><div class="mant-stat-label">Costo total</div></div>
+        <div class="mant-stat"><div class="mant-stat-value ${conRetraso > 0 ? 'text-danger' : ''}">${conRetraso}</div><div class="mant-stat-label">Con retraso</div></div>
+      `;
+    }
+
+    function applyFilters() {
+      const search = document.getElementById('filterSearch').value.toLowerCase().trim();
+      const tipo = document.getElementById('filterTipo').value;
+      const activo = document.getElementById('filterActivo').value;
+      const mes = document.getElementById('filterMes').value;
+      const sede = document.getElementById('filterSede').value;
+
+      filteredRegistros = allRegistros.filter(r => {
+        if (search) {
+          const h = [r.activo?.codigo, r.activo?.nombre, r.tecnico?.nombre, r.descripcion_trabajo].filter(Boolean).join(' ').toLowerCase();
+          if (!h.includes(search)) return false;
+        }
+        if (tipo && r.tipo !== tipo) return false;
+        if (activo && r.activo_id !== activo) return false;
+        if (mes && !r.fecha_realizado.startsWith(mes)) return false;
+        if (sede && r.sede_id !== sede) return false;
+        return true;
+      });
+
+      currentPage = 1;
+      renderTable();
+      const has = search || tipo || activo || mes || sede;
+      document.getElementById('btnClearFilters').style.display = has ? '' : 'none';
+    }
+
+    function clearFilters() {
+      document.getElementById('filterSearch').value = '';
+      document.getElementById('filterTipo').value = '';
+      document.getElementById('filterActivo').value = '';
+      document.getElementById('filterMes').value = '';
+      document.getElementById('filterSede').value = '';
+      applyFilters();
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('mantBody');
+      const total = filteredRegistros.length;
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const page = filteredRegistros.slice(start, start + PAGE_SIZE);
+
+      if (total === 0) {
+        tbody.innerHTML = `<tr><td colspan="8"><div class="table-empty">
+          <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <p>No se encontraron registros</p></div></td></tr>`;
+        document.getElementById('pagination').style.display = 'none';
+        return;
+      }
+
+      tbody.innerHTML = page.map(r => {
+        const tec = r.tecnico ? r.tecnico.nombre + ' ' + (r.tecnico.apellido || '') : '—';
+        return `<tr>
+          <td class="fw-500">${MAINTEN.formatDate(r.fecha_realizado)}</td>
+          <td><span class="col-code">${r.activo ? MAINTEN.escapeHtml(r.activo.codigo) : '—'}</span><br><span class="text-xs text-muted">${r.activo ? MAINTEN.escapeHtml(r.activo.nombre) : ''}</span></td>
+          <td>${MAINTEN.badgeTipoMantenimiento(r.tipo)}</td>
+          <td><span class="truncate" style="max-width:200px; display:inline-block;">${MAINTEN.escapeHtml(r.descripcion_trabajo)}</span></td>
+          <td>${MAINTEN.escapeHtml(tec)}</td>
+          <td>${r.duracion_hrs ? MAINTEN.formatHours(r.duracion_hrs) : '—'}</td>
+          <td>${r.costo_clp ? MAINTEN.formatCLP(r.costo_clp) : '—'}</td>
+          <td>${r.realizado_con_retraso ? `<span class="text-danger fw-500">+${r.dias_retraso}d</span>` : '<span class="text-success">A tiempo</span>'}</td>
+        </tr>`;
+      }).join('');
+
+      // Pagination
+      const pages = Math.ceil(total / PAGE_SIZE);
+      const pag = document.getElementById('pagination');
+      if (pages <= 1) { pag.style.display = 'none'; return; }
+      pag.style.display = 'flex';
+      document.getElementById('paginationInfo').textContent = `${start + 1}–${Math.min(start + PAGE_SIZE, total)} de ${total}`;
+      let btns = `<button ${currentPage === 1 ? 'disabled' : ''} onclick="goPage(${currentPage - 1})">← Anterior</button>`;
+      for (let i = 1; i <= pages; i++) {
+        if (pages > 7 && i > 2 && i < pages - 1 && Math.abs(i - currentPage) > 1) {
+          if (i === 3 || i === pages - 2) btns += `<button disabled>…</button>`;
+          continue;
+        }
+        btns += `<button class="${i === currentPage ? 'active' : ''}" onclick="goPage(${i})">${i}</button>`;
+      }
+      btns += `<button ${currentPage === pages ? 'disabled' : ''} onclick="goPage(${currentPage + 1})">Siguiente →</button>`;
+      document.getElementById('paginationButtons').innerHTML = btns;
+    }
+
+    function goPage(p) { currentPage = p; renderTable(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+    // ════ CREATE ════
+    function openRegistroModal() {
+      document.getElementById('registroForm').reset();
+      document.getElementById('regFecha').value = MAINTEN.today();
+      document.getElementById('regFiltroTipo').value = '';
+      document.getElementById('regBuscarActivo').value = '';
+      document.getElementById('regFalloGroup').style.display = 'none';
+      renderActivosPicker();
+      if (MAINTEN.isTecnico()) document.getElementById('regTecnico').value = MAINTEN.getCurrentProfile().id;
+      regFotosFiles = [];
+      document.getElementById('regFotosInput').value = '';
+      document.getElementById('regFotosPreview').innerHTML = '';
+      MAINTEN.openModal('registroModal');
+    }
+
+    function previewRegFotos(input) {
+      regFotosFiles = Array.from(input.files);
+      renderRegFotosPreview();
+    }
+
+    function removeRegFoto(idx) {
+      regFotosFiles.splice(idx, 1);
+      renderRegFotosPreview();
+    }
+
+    function renderRegFotosPreview() {
+      const preview = document.getElementById('regFotosPreview');
+      preview.innerHTML = '';
+      regFotosFiles.forEach((file, i) => {
+        const div = document.createElement('div');
+        div.className = 'reg-foto-thumb';
+        if (file.type.startsWith('image/')) {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            div.innerHTML = `
+              <img src="${e.target.result}" alt="${MAINTEN.escapeHtml(file.name)}">
+              <button class="btn-remove-foto" onclick="removeRegFoto(${i})" title="Quitar">×</button>`;
+          };
+          reader.readAsDataURL(file);
+        } else {
+          const isPdf = file.type === 'application/pdf';
+          const iconPath = isPdf
+            ? '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/>'
+            : '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="11" y2="16"/>';
+          const label = isPdf ? 'PDF' : 'Excel';
+          div.innerHTML = `
+            <div class="reg-file-icon" title="${MAINTEN.escapeHtml(file.name)}">
+              <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">${iconPath}</svg>
+              <span>${label}</span>
+            </div>
+            <button class="btn-remove-foto" onclick="removeRegFoto(${i})" title="Quitar">×</button>`;
+        }
+        preview.appendChild(div);
+      });
+    }
+
+    async function uploadRegFotos(activoId) {
+      if (!regFotosFiles.length) return [];
+      const sb = MAINTEN.supabase();
+      const uploaded = [];
+      for (const file of regFotosFiles) {
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const path = `${activoId}/${Date.now()}_${safeName}`;
+        const { error } = await sb.storage.from('revisiones').upload(path, file, { upsert: false });
+        if (error) {
+          console.error(`Error subiendo "${file.name}":`, error.message || JSON.stringify(error));
+          continue;
+        }
+        uploaded.push({ nombre: file.name, path, tipo: file.type });
+      }
+      return uploaded;
+    }
+
+    async function saveRegistro() {
+      const btn = document.getElementById('btnSaveReg');
+      const selectedIds = getSelectedActivos();
+      const tipo = document.getElementById('regTipo').value;
+      const fecha = document.getElementById('regFecha').value;
+      const tecnico_id = document.getElementById('regTecnico').value;
+      const duracion = document.getElementById('regDuracion').value;
+      const costo = document.getElementById('regCosto').value;
+      const desc = document.getElementById('regDescripcion').value.trim();
+      const fallo = document.getElementById('regFallo').value.trim();
+
+      if (!selectedIds.length) { MAINTEN.showToast('Selecciona al menos un activo', 'error'); return; }
+      if (!tipo) { MAINTEN.showToast('Selecciona el tipo', 'error'); return; }
+      if (!fecha) { MAINTEN.showToast('La fecha es obligatoria', 'error'); return; }
+      if (!tecnico_id) { MAINTEN.showToast('Selecciona un técnico', 'error'); return; }
+      if (!desc || desc.length < 5) { MAINTEN.showToast('Descripción mínima de 5 caracteres', 'error'); return; }
+      if (!regFotosFiles.length) { MAINTEN.showToast('Debes adjuntar al menos un archivo adjunto', 'error'); return; }
+
+      btn.disabled = true; btn.textContent = 'Subiendo archivos...';
+
+      try {
+        const sb = MAINTEN.supabase();
+        const adjuntos = await uploadRegFotos(selectedIds[0]);
+        if (adjuntos.length === 0) {
+          throw new Error('No se pudieron subir los archivos adjuntos. Verifica la conexión y los permisos del bucket "revisiones".');
+        }
+        if (adjuntos.length < regFotosFiles.length) {
+          MAINTEN.showToast(`${regFotosFiles.length - adjuntos.length} archivo(s) no pudieron subirse`, 'warning');
+        }
+
+        btn.textContent = `Guardando ${selectedIds.length} registro${selectedIds.length > 1 ? 's' : ''}...`;
+        const records = selectedIds.map(activo_id => {
+          const activo = activosList.find(a => a.id === activo_id);
+          return {
+            empresa_id: MAINTEN.getEmpresaId(),
+            sede_id: activo?.sede_id || MAINTEN.getSedeId(),
+            activo_id, tecnico_id, tipo,
+            fecha_realizado: fecha,
+            duracion_hrs: duracion ? parseFloat(duracion) : null,
+            costo_clp: costo ? parseInt(costo) : null,
+            descripcion_trabajo: desc,
+            descripcion_fallo: fallo || null,
+            adjuntos
+          };
+        });
+
+        const { error } = await sb.from('registros_mantenimiento').insert(records);
+        if (error) throw error;
+        const msg = selectedIds.length > 1
+          ? `${selectedIds.length} registros creados`
+          : 'Registro creado';
+        MAINTEN.showToast(msg, 'success');
+        MAINTEN.closeModal('registroModal');
+        await loadRegistros();
+      } catch (err) {
+        console.error(err);
+        MAINTEN.showToast('Error: ' + (err.message || err), 'error');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Guardar registro';
+      }
+    }
+
+    function exportCSV() {
+      const rows = [['Fecha', 'Activo Código', 'Activo Nombre', 'Tipo', 'Técnico', 'Duración (hrs)', 'Costo CLP', 'Descripción', 'Retraso']];
+      filteredRegistros.forEach(r => {
+        rows.push([
+          r.fecha_realizado,
+          r.activo?.codigo || '',
+          r.activo?.nombre || '',
+          r.tipo,
+          r.tecnico ? r.tecnico.nombre + ' ' + (r.tecnico.apellido || '') : '',
+          r.duracion_hrs || '',
+          r.costo_clp || '',
+          r.descripcion_trabajo,
+          r.realizado_con_retraso ? 'Sí (+' + r.dias_retraso + 'd)' : 'No'
+        ]);
+      });
+      MAINTEN.downloadCSV(rows, 'mantenimientos_' + MAINTEN.today() + '.csv');
+      MAINTEN.showToast('CSV descargado', 'success');
+    }
+  </script>
+</body>
+</html>

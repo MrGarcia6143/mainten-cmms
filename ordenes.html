@@ -1,0 +1,1955 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAINTEN — Órdenes de Trabajo</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    /* ── Ordenes-specific ── */
+    .view-table { display: block; }
+    .view-detail { display: none; }
+    .view-detail.active { display: block; }
+    .view-table.hidden { display: none; }
+
+    /* Detail back */
+    .detail-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-2);
+      font-size: 13px;
+      cursor: pointer;
+      margin-bottom: 16px;
+      background: none;
+      border: none;
+      padding: 4px 0;
+      font-family: inherit;
+    }
+    .detail-back:hover { color: var(--primary); }
+    .detail-back svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Detail header */
+    .detail-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .detail-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .detail-title { font-size: 20px; font-weight: 700; }
+    .detail-code { font-family: var(--font-mono); font-size: 13px; color: var(--primary-light); background: var(--info-bg); padding: 3px 10px; border-radius: var(--radius-full); }
+    .detail-meta { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 6px; font-size: 13px; color: var(--text-2); }
+    .detail-meta span { display: flex; align-items: center; gap: 4px; }
+    .detail-meta svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    /* Detail info grid */
+    .detail-info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .detail-info-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+    .detail-info-label { font-size: 11px; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.3px; }
+    .detail-info-value { font-size: 14px; font-weight: 500; margin-top: 4px; }
+
+    /* Checklist in detail */
+    .checklist-items { list-style: none; padding: 0; }
+    .checklist-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border-light);
+      font-size: 13px;
+    }
+    .checklist-item:last-child { border-bottom: none; }
+    .checklist-item input[type="checkbox"] {
+      width: 18px; height: 18px;
+      accent-color: var(--primary);
+      margin-top: 1px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .checklist-item label { cursor: pointer; flex: 1; }
+    .checklist-item .required-mark { color: var(--danger); font-size: 11px; margin-left: 4px; }
+    .checklist-item.completed label { text-decoration: line-through; color: var(--text-3); }
+
+    /* Status timeline */
+    .status-timeline {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      margin-bottom: 24px;
+      padding: 0 4px;
+    }
+    .status-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      position: relative;
+    }
+    .status-step-dot {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+    }
+    .status-step-dot svg { width: 14px; height: 14px; stroke: var(--text-3); fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .status-step.active .status-step-dot { background: var(--primary); }
+    .status-step.active .status-step-dot svg { stroke: #fff; }
+    .status-step.done .status-step-dot { background: var(--success); }
+    .status-step.done .status-step-dot svg { stroke: #fff; }
+    .status-step.overdue .status-step-dot { background: var(--danger); }
+    .status-step.overdue .status-step-dot svg { stroke: #fff; }
+    .status-step-label { font-size: 11px; color: var(--text-3); font-weight: 500; }
+    .status-step.active .status-step-label { color: var(--primary); font-weight: 600; }
+    .status-step.done .status-step-label { color: var(--success); }
+    .status-step.overdue .status-step-label { color: var(--danger); }
+
+    .status-line {
+      flex: 1;
+      height: 2px;
+      background: var(--border);
+      margin: 0 -8px;
+      margin-bottom: 20px;
+    }
+    .status-line.done { background: var(--success); }
+
+    /* Action buttons row */
+    .detail-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Descripción box */
+    .desc-box {
+      background: var(--surface-hover);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      font-size: 13px;
+      color: var(--text-1);
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+
+    /* Photo upload (completar modal) */
+    .comp-fotos-upload-area {
+      border: 2px dashed var(--border); border-radius: var(--radius-md);
+      padding: 16px; text-align: center; cursor: pointer;
+      color: var(--text-2); font-size: 13px; transition: border-color .15s, color .15s;
+    }
+    .comp-fotos-upload-area:hover { border-color: #0d9488; color: #0d9488; }
+    .comp-fotos-preview { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .comp-foto-thumb { position: relative; width: 72px; height: 72px; flex-shrink: 0; }
+    .comp-foto-thumb img { width: 72px; height: 72px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+    .comp-foto-thumb .btn-remove-foto {
+      position: absolute; top: -6px; right: -6px;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--danger); color: #fff; border: none;
+      cursor: pointer; font-size: 12px; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Improved checklist in detail view */
+    .checklist-v2 { list-style: none; padding: 0; }
+    .checklist-item-v2 {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 13px 0; border-bottom: 1px solid var(--border-light);
+    }
+    .checklist-item-v2:last-child { border-bottom: none; }
+    .checklist-item-v2 .item-num {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--surface-hover); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 600; color: var(--text-2);
+      flex-shrink: 0; margin-top: 1px;
+    }
+    .checklist-item-v2 .item-body { flex: 1; }
+    .checklist-item-v2 .item-text { font-size: 13px; color: var(--text-1); line-height: 1.4; }
+    .checklist-item-v2 .item-badges { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
+    .item-badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 10px; font-weight: 600; padding: 2px 7px;
+      border-radius: var(--radius-full); letter-spacing: 0.2px;
+    }
+    .item-badge-required { background: var(--danger-bg); color: #b91c1c; }
+    .item-badge-foto { background: var(--info-bg); color: var(--primary); }
+    .item-badge-foto svg { width: 10px; height: 10px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    /* Per-task photo upload in complete modal */
+    .task-foto-section { padding: 6px 0 10px 28px; border-bottom: 1px solid var(--border-light); }
+    .task-foto-add-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 12px; color: var(--primary-light); cursor: pointer;
+      background: none; border: 1px dashed var(--border); border-radius: var(--radius-md);
+      padding: 5px 10px; font-family: inherit; transition: all .15s;
+    }
+    .task-foto-add-btn:hover { color: var(--primary); border-color: var(--primary); }
+    .task-foto-add-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.5; }
+    .task-foto-preview { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+    .task-foto-thumb { position: relative; width: 56px; height: 56px; flex-shrink: 0; }
+    .task-foto-thumb img { width: 56px; height: 56px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+    .task-foto-thumb .btn-remove-task-foto {
+      position: absolute; top: -5px; right: -5px;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: var(--danger); color: #fff; border: none;
+      cursor: pointer; font-size: 11px; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Retraso alert */
+    .retraso-alert {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      font-size: 13px;
+      color: #b91c1c;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .retraso-alert svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; flex-shrink: 0; }
+
+    /* ── Kanban view ── */
+    .view-toggle {
+      display: flex; gap: 3px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 3px;
+      margin-left: auto;
+    }
+    .view-toggle-btn {
+      display: flex; align-items: center; gap: 5px;
+      padding: 5px 10px; font-size: 12px; font-weight: 500;
+      border: none; border-radius: calc(var(--radius-md) - 2px);
+      background: none; color: var(--text-2); cursor: pointer;
+      font-family: inherit; transition: all .15s;
+    }
+    .view-toggle-btn.active { background: var(--primary); color: #fff; }
+    .view-toggle-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    #kanbanBoard { display: none; }
+    .kanban-board {
+      display: flex; gap: 14px; overflow-x: auto;
+      padding-bottom: 20px; align-items: flex-start;
+    }
+    .kanban-col {
+      flex: 0 0 280px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); overflow: hidden;
+    }
+    .kanban-col-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 11px 14px; border-bottom: 1px solid var(--border-light);
+      font-size: 13px; font-weight: 600;
+    }
+    .kanban-col-title { display: flex; align-items: center; gap: 7px; }
+    .kanban-col-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .kanban-col-count {
+      font-size: 11px; font-weight: 700;
+      background: var(--surface-hover); color: var(--text-2);
+      padding: 2px 7px; border-radius: var(--radius-full);
+    }
+    .kanban-cards { padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 60px; }
+    .kanban-empty { padding: 20px; text-align: center; font-size: 12px; color: var(--text-3); }
+    .kanban-card {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 12px; cursor: pointer;
+      transition: box-shadow .15s, border-color .15s;
+    }
+    .kanban-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.08); border-color: var(--primary-light); }
+    .kanban-card-code { font-family: var(--font-mono); font-size: 11px; color: var(--primary-light); margin-bottom: 4px; }
+    .kanban-card-title { font-size: 13px; font-weight: 600; color: var(--text-1); margin-bottom: 5px; line-height: 1.3; }
+    .kanban-card-activo { font-size: 11px; color: var(--text-2); margin-bottom: 6px; }
+    .kanban-card-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 7px; }
+    .kanban-card-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; color: var(--text-2);
+      padding-top: 7px; border-top: 1px solid var(--border-light);
+    }
+    .kanban-load-more {
+      width: 100%; padding: 9px; font-size: 12px; font-weight: 500;
+      color: var(--primary); background: none; border: none;
+      border-top: 1px solid var(--border-light); cursor: pointer;
+      font-family: inherit; transition: background .15s;
+    }
+    .kanban-load-more:hover { background: var(--surface-hover); }
+
+    /* ── Técnicos workload view ── */
+    /* ── Calendario view ── */
+    #calendarioBoard { display: none; }
+    .calendar-nav {
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      margin-bottom: 16px;
+    }
+    .calendar-nav-btn {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 6px 14px;
+      cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 500;
+      color: var(--text-1); transition: all .15s;
+    }
+    .calendar-nav-btn:hover { background: var(--surface-hover); border-color: var(--primary-light); }
+    .calendar-title { font-size: 16px; font-weight: 700; min-width: 200px; text-align: center; }
+    .calendar-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr);
+      border: 1px solid var(--border); border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .calendar-header-cell {
+      padding: 9px 6px; text-align: center; font-size: 11px; font-weight: 600;
+      color: var(--text-2); background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .calendar-day {
+      min-height: 110px; padding: 6px;
+      background: var(--bg);
+      border-right: 1px solid var(--border-light);
+      border-bottom: 1px solid var(--border-light);
+    }
+    .calendar-day:nth-child(7n) { border-right: none; }
+    .calendar-day.other-month { background: var(--surface); }
+    .calendar-day.other-month .calendar-day-num { opacity: .3; }
+    .calendar-day.today { background: var(--info-bg); }
+    .calendar-day-num {
+      font-size: 12px; font-weight: 600; color: var(--text-2);
+      margin-bottom: 5px; display: block; line-height: 1;
+    }
+    .calendar-day.today .calendar-day-num {
+      width: 22px; height: 22px; background: var(--primary); color: #fff;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 11px; margin-bottom: 5px;
+    }
+    .calendar-ot-chip {
+      display: block; padding: 3px 6px; border-radius: 4px;
+      font-size: 10px; font-weight: 600; cursor: pointer; margin-bottom: 3px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      border: 1px solid transparent; transition: opacity .15s; line-height: 1.4;
+    }
+    .calendar-ot-chip:hover { opacity: .75; }
+    .calendar-ot-chip.pendiente  { background: #ede9fe; color: #5b21b6; border-color: #ddd6fe; }
+    .calendar-ot-chip.en-curso   { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .calendar-ot-chip.vencida    { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .calendar-ot-chip.completada { background: #d1fae5; color: #065f46; border-color: #a7f3d0; }
+    .calendar-ot-chip.cancelada  { background: var(--surface-hover); color: var(--text-3); border-color: var(--border); }
+    .calendar-more {
+      font-size: 10px; color: var(--primary); font-weight: 600; padding: 1px 4px;
+    }
+    .calendar-summary {
+      display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 14px;
+      padding: 12px 16px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-md); font-size: 13px;
+    }
+    .calendar-summary-item { display: flex; align-items: center; gap: 6px; color: var(--text-2); }
+    .calendar-summary-item strong { color: var(--text-1); }
+    .calendar-summary-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    #tecnicosBoard { display: none; }
+    .tecnicos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .tecnico-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      transition: box-shadow .15s;
+    }
+    .tecnico-card:hover { box-shadow: 0 2px 10px rgba(0,0,0,.07); }
+    .tecnico-card.has-vencidas { border-color: var(--danger-border); }
+    .tecnico-card-header {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 16px; border-bottom: 1px solid var(--border-light);
+    }
+    .tecnico-avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700; color: #fff; flex-shrink: 0;
+    }
+    .tecnico-card-name { font-size: 14px; font-weight: 600; color: var(--text-1); }
+    .tecnico-card-sub { font-size: 11px; color: var(--text-2); margin-top: 1px; }
+    .tecnico-stats {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 1px; background: var(--border-light);
+    }
+    .tecnico-stat {
+      padding: 12px 16px; background: var(--surface);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .tecnico-stat-num {
+      font-size: 22px; font-weight: 700; line-height: 1;
+    }
+    .tecnico-stat-label { font-size: 11px; color: var(--text-2); }
+    .tecnico-stat.pendiente .tecnico-stat-num { color: #6366f1; }
+    .tecnico-stat.en-curso  .tecnico-stat-num { color: #f59e0b; }
+    .tecnico-stat.vencida   .tecnico-stat-num { color: #ef4444; }
+    .tecnico-stat.completada .tecnico-stat-num { color: #10b981; }
+    .tecnico-card-footer {
+      padding: 10px 16px; font-size: 12px; color: var(--text-2);
+      display: flex; align-items: center; justify-content: space-between;
+      border-top: 1px solid var(--border-light);
+    }
+    .tecnico-card-footer strong { color: var(--text-1); }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Sidebar injected by nav.js -->
+
+    <main class="main-content">
+
+      <!-- ═══ TABLE VIEW ═══ -->
+      <div id="viewTable" class="view-table">
+        <div class="page-header">
+          <div>
+            <h1>Órdenes de Trabajo</h1>
+            <p class="subtitle">Gestiona las órdenes preventivas, correctivas y de emergencia</p>
+          </div>
+          <div class="page-actions" id="headerActions"></div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters-bar" id="filtersBar">
+          <div class="filter-search">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="filterSearch" placeholder="Buscar por número, título, activo...">
+          </div>
+          <select class="filter-select" id="filterTipo">
+            <option value="">Tipo</option>
+            <option value="Preventiva">Preventiva</option>
+            <option value="Correctiva">Correctiva</option>
+            <option value="Predictiva">Predictiva</option>
+            <option value="Emergencia">Emergencia</option>
+          </select>
+          <select class="filter-select" id="filterEstado">
+            <option value="">Estado</option>
+            <option value="Pendiente">Pendiente</option>
+            <option value="En curso">En curso</option>
+            <option value="Completada">Completada</option>
+            <option value="Vencida">Vencida</option>
+            <option value="Cancelada">Cancelada</option>
+          </select>
+          <select class="filter-select" id="filterPrioridad">
+            <option value="">Prioridad</option>
+            <option value="Alta">Alta</option>
+            <option value="Media">Media</option>
+            <option value="Baja">Baja</option>
+          </select>
+          <select class="filter-select hidden" id="filterTecnico"><option value="">Técnico</option></select>
+          <select class="filter-select hidden" id="filterSede"><option value="">Todas las sedes</option></select>
+          <button class="btn btn-ghost btn-sm" id="btnClearFilters" style="display:none;">Limpiar filtros</button>
+          <div class="view-toggle">
+            <button class="view-toggle-btn active" id="btnViewTable" onclick="switchView('table')" title="Vista lista">
+              <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              Lista
+            </button>
+            <button class="view-toggle-btn" id="btnViewKanban" onclick="switchView('kanban')" title="Vista Kanban">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="5" height="15" rx="1"/></svg>
+              Kanban
+            </button>
+            <button class="view-toggle-btn" id="btnViewTecnicos" onclick="switchView('tecnicos')" title="Carga por técnico">
+              <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              Técnicos
+            </button>
+            <button class="view-toggle-btn" id="btnViewCalendario" onclick="switchView('calendario')" title="Vista calendario">
+              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              Calendario
+            </button>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-container">
+          <table class="data-table" id="ordenesTable">
+            <thead>
+              <tr>
+                <th>N° OT</th>
+                <th>Título</th>
+                <th>Activo</th>
+                <th>Tipo</th>
+                <th>Prioridad</th>
+                <th>Estado</th>
+                <th>F. Programada</th>
+                <th>Técnico</th>
+                <th style="width:90px;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="ordenesBody">
+              <tr><td colspan="9"><div class="loading-overlay"><div class="spinner spinner-lg"></div><span>Cargando órdenes...</span></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination" id="pagination" style="display:none;">
+          <span class="pagination-info" id="paginationInfo"></span>
+          <div class="pagination-buttons" id="paginationButtons"></div>
+        </div>
+
+        <!-- Kanban board -->
+        <div id="kanbanBoard"></div>
+
+        <!-- Técnicos workload board -->
+        <div id="tecnicosBoard"></div>
+
+        <!-- Calendario board -->
+        <div id="calendarioBoard"></div>
+      </div>
+
+      <!-- ═══ DETAIL VIEW ═══ -->
+      <div id="viewDetail" class="view-detail">
+        <button class="detail-back" onclick="showTableView()">
+          <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+          Volver a órdenes
+        </button>
+
+        <div id="detailContent"></div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ═══ MODAL: Crear / Editar OT ═══ -->
+  <div class="modal-overlay" id="otModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalTitle">Nueva Orden de Trabajo</h3>
+        <button class="modal-close" onclick="MAINTEN.closeModal('otModal')">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="otForm" novalidate>
+          <input type="hidden" id="formOtId">
+
+          <div class="form-group">
+            <label class="form-label" for="formTitulo">Título <span class="required">*</span></label>
+            <input type="text" id="formTitulo" class="form-input" placeholder="Ej: Revisión mensual bomba B-001">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="formFiltroTipo">Filtrar por tipo de activo</label>
+            <select id="formFiltroTipo" class="form-select"></select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="formActivo">Activo <span class="required">*</span></label>
+              <select id="formActivo" class="form-select"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="formTipoOT">Tipo <span class="required">*</span></label>
+              <select id="formTipoOT" class="form-select">
+                <option value="">Seleccionar...</option>
+                <option value="Preventiva">Preventiva</option>
+                <option value="Correctiva">Correctiva</option>
+                <option value="Predictiva">Predictiva</option>
+                <option value="Emergencia">Emergencia</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="formPrioridad">Prioridad <span class="required">*</span></label>
+              <select id="formPrioridad" class="form-select">
+                <option value="">Seleccionar...</option>
+                <option value="Alta">Alta</option>
+                <option value="Media" selected>Media</option>
+                <option value="Baja">Baja</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="formTecnico">Técnico asignado</label>
+              <select id="formTecnico" class="form-select"></select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="formFechaProg">Fecha programada <span class="required">*</span></label>
+              <input type="date" id="formFechaProg" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="formFechaVenc">Fecha vencimiento <span class="required">*</span></label>
+              <input type="date" id="formFechaVenc" class="form-input">
+            </div>
+          </div>
+
+          <div class="form-group hidden" id="formSedeGroup">
+            <label class="form-label" for="formSede">Sede <span class="required">*</span></label>
+            <select id="formSede" class="form-select"></select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="formDescripcion">Descripción</label>
+            <textarea id="formDescripcion" class="form-textarea" rows="3" placeholder="Describe el trabajo a realizar..."></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="MAINTEN.closeModal('otModal')">Cancelar</button>
+        <button class="btn btn-primary" id="btnSaveOT" onclick="saveOT()">Crear orden</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ MODAL: Completar OT (registro rápido) ═══ -->
+  <div class="modal-overlay" id="completarModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 class="modal-title">Completar Orden de Trabajo</h3>
+        <button class="modal-close" onclick="MAINTEN.closeModal('completarModal')">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13px; color:var(--text-2); margin-bottom:16px;">Al completar se creará automáticamente un registro de mantenimiento.</p>
+
+        <!-- Checklist del plan (se muestra solo si la OT tiene checklist) -->
+        <div class="form-group" id="compChecklistGroup" style="display:none;">
+          <label class="form-label">Checklist de actividades</label>
+          <div id="compChecklist" style="border:1px solid var(--border); border-radius:var(--radius-md); padding:4px 8px; background:var(--surface-hover);"></div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="compFecha">Fecha realizado <span class="required">*</span></label>
+            <input type="date" id="compFecha" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="compDuracion">Duración (horas)</label>
+            <input type="number" id="compDuracion" class="form-input" step="0.5" min="0" placeholder="Ej: 2.5">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="compCosto">Costo (CLP)</label>
+            <input type="number" id="compCosto" class="form-input" min="0" placeholder="Ej: 45000">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="compTecnico">Técnico ejecutor <span class="required">*</span></label>
+            <select id="compTecnico" class="form-select"></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="compDescripcion">Descripción del trabajo <span class="required">*</span></label>
+          <textarea id="compDescripcion" class="form-textarea" rows="3" placeholder="Describe el trabajo realizado (mínimo 5 caracteres)..."></textarea>
+        </div>
+
+        <div class="form-group" id="compFalloGroup" style="display:none;">
+          <label class="form-label" for="compFallo">Descripción del fallo</label>
+          <textarea id="compFallo" class="form-textarea" rows="2" placeholder="Describe el fallo encontrado..."></textarea>
+        </div>
+
+        <div class="form-group" id="compFotosGroup" style="margin-bottom:0;">
+          <label class="form-label">Fotos del trabajo <span class="required">*</span></label>
+          <div class="comp-fotos-upload-area" onclick="document.getElementById('compFotosInput').click()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 5px; display:block;"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            Haz clic para seleccionar fotos (PNG, JPG, WEBP)
+          </div>
+          <input type="file" id="compFotosInput" multiple accept="image/png,image/jpeg,image/webp" style="display:none;" onchange="previewCompFotos(this)">
+          <div class="comp-fotos-preview" id="compFotosPreview"></div>
+          <p class="text-xs text-danger" style="margin-top:4px;">Se requiere al menos una foto para completar la OT.</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="MAINTEN.closeModal('completarModal')">Cancelar</button>
+        <button class="btn btn-success" id="btnCompletar" onclick="completarOT()">Completar y registrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script type="module">
+  import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+  window.supabase = { createClient };
+</script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/utils.js"></script>
+
+  <script>
+    // ════════════════════════════════════════
+    //  STATE
+    // ════════════════════════════════════════
+    let allOrdenes = [];
+    let filteredOrdenes = [];
+    let currentPage = 1;
+    const PAGE_SIZE = 20;
+    let activos = [];
+    let tipos = [];
+    let tecnicos = [];
+    let sedes = [];
+    let editingId = null;
+    let currentDetail = null;
+    let completingOT = null;
+    let compFotosFiles = [];
+    let compTaskFotos = {}; // { [itemIndex]: File[] }
+    let viewMode = 'table';
+    const KANBAN_PAGE = 10;
+    let kanbanOffsets = {};
+    let calendarYear = new Date().getFullYear();
+    let calendarMonth = new Date().getMonth();
+    const KANBAN_COLS = [
+      { estado: 'Pendiente',  dot: '#6366f1' },
+      { estado: 'En curso',   dot: '#f59e0b' },
+      { estado: 'Vencida',    dot: '#ef4444' },
+      { estado: 'Completada', dot: '#10b981' },
+      { estado: 'Cancelada',  dot: '#9ca3af' },
+    ];
+
+    // ════════════════════════════════════════
+    //  INIT
+    // ════════════════════════════════════════
+    MAINTEN.initPage({ navId: 'ordenes' }).then(async ({ profile }) => {
+      if (!profile) return;
+
+      [activos, tecnicos, sedes, tipos] = await Promise.all([
+        loadActivosForSelect(),
+        MAINTEN.loadTecnicos(),
+        MAINTEN.loadSedes(),
+        MAINTEN.loadTiposActivo()
+      ]);
+
+      setupFilters(profile);
+      setupHeader(profile);
+      setupModal();
+      MAINTEN.watchLoadingTimeout('ordenesBody', 'ordenesBody', 10000);
+      await loadOrdenes();
+      checkHashRoute();
+    });
+
+    async function loadActivosForSelect() {
+      const sb = MAINTEN.supabase();
+      const { data } = await sb
+        .from('activos')
+        .select('id, codigo, nombre, sede_id, estado, tipo_activo_id')
+        .eq('estado', 'Activo')
+        .order('codigo');
+      return data || [];
+    }
+
+    // ════════════════════════════════════════
+    //  SETUP
+    // ════════════════════════════════════════
+    function setupHeader(profile) {
+      const actions = document.getElementById('headerActions');
+      if (['admin', 'supervisor'].includes(profile.rol)) {
+        actions.innerHTML = `<button class="btn btn-primary" onclick="openCreateModal()">
+          ${MAINTEN.svgIcon('ordenes', 16)} Nueva Orden
+        </button>`;
+      }
+    }
+
+    function setupFilters(profile) {
+      // Tecnico filter (admin/supervisor)
+      if (['admin', 'supervisor'].includes(profile.rol)) {
+        const tecSelect = document.getElementById('filterTecnico');
+        tecSelect.classList.remove('hidden');
+        tecnicos.forEach(t => {
+          tecSelect.innerHTML += `<option value="${t.id}">${MAINTEN.escapeHtml(t.nombre + ' ' + (t.apellido || ''))}</option>`;
+        });
+        tecSelect.addEventListener('change', applyFilters);
+      }
+
+      // Sede filter (admin)
+      if (MAINTEN.isAdmin() && sedes.length > 1) {
+        const sedeSelect = document.getElementById('filterSede');
+        sedeSelect.classList.remove('hidden');
+        sedes.forEach(s => {
+          sedeSelect.innerHTML += `<option value="${s.id}">${MAINTEN.escapeHtml(s.nombre)}</option>`;
+        });
+        sedeSelect.addEventListener('change', applyFilters);
+      }
+
+      document.getElementById('filterSearch').addEventListener('input', MAINTEN.debounce(applyFilters, 250));
+      document.getElementById('filterTipo').addEventListener('change', applyFilters);
+      document.getElementById('filterEstado').addEventListener('change', applyFilters);
+      document.getElementById('filterPrioridad').addEventListener('change', applyFilters);
+      document.getElementById('btnClearFilters').addEventListener('click', clearFilters);
+    }
+
+    function setupModal() {
+      MAINTEN.setupModalClose('otModal');
+      MAINTEN.setupModalClose('completarModal');
+
+      // Populate tipo filter
+      MAINTEN.populateSelect(document.getElementById('formFiltroTipo'),
+        tipos.map(t => ({ value: t.id, label: t.nombre })), 'Todos los tipos');
+
+      // Populate activo select (full list initially)
+      MAINTEN.populateSelect(document.getElementById('formActivo'),
+        activos.map(a => ({ value: a.id, label: a.codigo + ' — ' + a.nombre })), 'Seleccionar activo...');
+
+      // Filter activos when tipo changes
+      document.getElementById('formFiltroTipo').addEventListener('change', (e) => {
+        const tipoId = e.target.value;
+        const filtered = tipoId ? activos.filter(a => a.tipo_activo_id === tipoId) : activos;
+        MAINTEN.populateSelect(document.getElementById('formActivo'),
+          filtered.map(a => ({ value: a.id, label: a.codigo + ' — ' + a.nombre })), 'Seleccionar activo...');
+      });
+
+      // Populate tecnico select
+      MAINTEN.populateSelect(document.getElementById('formTecnico'),
+        tecnicos.map(t => ({ value: t.id, label: t.nombre + ' ' + (t.apellido || '') })), 'Sin asignar');
+
+      // Populate completar tecnico
+      MAINTEN.populateSelect(document.getElementById('compTecnico'),
+        tecnicos.map(t => ({ value: t.id, label: t.nombre + ' ' + (t.apellido || '') })), 'Seleccionar...');
+
+      // Sede in form (admin only)
+      if (MAINTEN.isAdmin()) {
+        document.getElementById('formSedeGroup').classList.remove('hidden');
+        MAINTEN.populateSelect(document.getElementById('formSede'),
+          sedes.map(s => ({ value: s.id, label: s.nombre })), 'Seleccionar sede...');
+
+        // Auto-select sede when activo changes
+        document.getElementById('formActivo').addEventListener('change', (e) => {
+          const a = activos.find(x => x.id === e.target.value);
+          if (a) document.getElementById('formSede').value = a.sede_id;
+        });
+      }
+
+      // Set default date
+      document.getElementById('formFechaProg').value = MAINTEN.today();
+    }
+
+    // ════════════════════════════════════════
+    //  LOAD DATA
+    // ════════════════════════════════════════
+    async function loadOrdenes() {
+      const sb = MAINTEN.supabase();
+      const { data, error } = await MAINTEN.supabaseQuery(() => sb
+        .from('ordenes_trabajo')
+        .select(`
+          *,
+          activo:activos ( id, codigo, nombre ),
+          tecnico:perfiles!tecnico_id ( id, nombre, apellido ),
+          sede:sedes ( id, nombre )
+        `)
+        .order('created_at', { ascending: false }));
+
+      if (error) {
+        console.error('Error loading ordenes:', error);
+        MAINTEN.showToast('Error al cargar órdenes', 'error');
+        if (error.isNetworkError) MAINTEN.showNetworkError(document.getElementById('ordenesBody'));
+        return;
+      }
+
+      allOrdenes = data || [];
+      applyFilters();
+    }
+
+    // ════════════════════════════════════════
+    //  FILTERS
+    // ════════════════════════════════════════
+    function applyFilters() {
+      const search = document.getElementById('filterSearch').value.toLowerCase().trim();
+      const tipo = document.getElementById('filterTipo').value;
+      const estado = document.getElementById('filterEstado').value;
+      const prioridad = document.getElementById('filterPrioridad').value;
+      const tecnico = document.getElementById('filterTecnico').value;
+      const sede = document.getElementById('filterSede').value;
+
+      filteredOrdenes = allOrdenes.filter(o => {
+        if (search) {
+          const haystack = [o.numero, o.titulo, o.activo?.codigo, o.activo?.nombre, o.tecnico?.nombre]
+            .filter(Boolean).join(' ').toLowerCase();
+          if (!haystack.includes(search)) return false;
+        }
+        if (tipo && o.tipo !== tipo) return false;
+        if (estado && o.estado !== estado) return false;
+        if (prioridad && o.prioridad !== prioridad) return false;
+        if (tecnico && o.tecnico_id !== tecnico) return false;
+        if (sede && o.sede_id !== sede) return false;
+        return true;
+      });
+
+      currentPage = 1;
+      kanbanOffsets = {};
+      if      (viewMode === 'kanban')     renderKanban();
+      else if (viewMode === 'tecnicos')   renderTecnicos();
+      else if (viewMode === 'calendario') renderCalendario();
+      else                                renderTable();
+
+      const hasFilters = search || tipo || estado || prioridad || tecnico || sede;
+      document.getElementById('btnClearFilters').style.display = hasFilters ? '' : 'none';
+    }
+
+    function clearFilters() {
+      document.getElementById('filterSearch').value = '';
+      document.getElementById('filterTipo').value = '';
+      document.getElementById('filterEstado').value = '';
+      document.getElementById('filterPrioridad').value = '';
+      document.getElementById('filterTecnico').value = '';
+      document.getElementById('filterSede').value = '';
+      applyFilters();
+    }
+
+    // ════════════════════════════════════════
+    //  RENDER TABLE
+    // ════════════════════════════════════════
+    function renderTable() {
+      const tbody = document.getElementById('ordenesBody');
+      const total = filteredOrdenes.length;
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const page = filteredOrdenes.slice(start, start + PAGE_SIZE);
+
+      if (total === 0) {
+        tbody.innerHTML = `<tr><td colspan="9">
+          <div class="table-empty">
+            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+            </svg>
+            <p>No se encontraron órdenes de trabajo</p>
+          </div>
+        </td></tr>`;
+        document.getElementById('pagination').style.display = 'none';
+        return;
+      }
+
+      const isAdminOrSup = MAINTEN.isAdmin() || MAINTEN.isSupervisor();
+
+      tbody.innerHTML = page.map(o => {
+        const tecNombre = o.tecnico ? o.tecnico.nombre + ' ' + (o.tecnico.apellido || '') : '<span class="text-muted">Sin asignar</span>';
+        const vencida = o.estado === 'Vencida' || (o.estado === 'Pendiente' && o.fecha_vencimiento && new Date(o.fecha_vencimiento) < new Date(MAINTEN.today()));
+
+        return `
+          <tr ${vencida ? 'style="background:var(--danger-bg);"' : ''}>
+            <td class="col-code cursor-pointer" onclick="showDetail('${o.id}')">${MAINTEN.escapeHtml(o.numero)}</td>
+            <td class="cursor-pointer" onclick="showDetail('${o.id}')">
+              <span class="fw-500">${MAINTEN.escapeHtml(o.titulo)}</span>
+              ${MAINTEN.isAdmin() && o.sede ? `<br><span class="text-xs text-muted">${MAINTEN.escapeHtml(o.sede.nombre)}</span>` : ''}
+            </td>
+            <td>
+              <span class="fw-500">${o.activo ? MAINTEN.escapeHtml(o.activo.codigo) : '—'}</span>
+              <br><span class="text-xs text-muted">${o.activo ? MAINTEN.escapeHtml(o.activo.nombre) : ''}</span>
+            </td>
+            <td>${MAINTEN.badgeTipoMantenimiento(o.tipo)}</td>
+            <td>${MAINTEN.badgePrioridad(o.prioridad)}</td>
+            <td>${MAINTEN.badgeEstadoOT(o.estado)}</td>
+            <td>
+              ${MAINTEN.formatDateShort(o.fecha_programada)}
+              ${o.completada_con_retraso ? `<br><span class="text-xs text-danger">⚠ +${o.dias_retraso}d</span>` : ''}
+            </td>
+            <td>${tecNombre}</td>
+            <td>
+              <div class="col-actions">
+                <button class="btn btn-ghost btn-icon btn-sm" title="Ver detalle" onclick="showDetail('${o.id}')">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                ${isAdminOrSup && ['Pendiente','En curso'].includes(o.estado) ? `<button class="btn btn-ghost btn-icon btn-sm" title="Editar" onclick="openEditModal('${o.id}')">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </button>` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      renderPagination(total);
+    }
+
+    function renderPagination(total) {
+      const pages = Math.ceil(total / PAGE_SIZE);
+      const pag = document.getElementById('pagination');
+      if (pages <= 1) { pag.style.display = 'none'; return; }
+      pag.style.display = 'flex';
+
+      const start = (currentPage - 1) * PAGE_SIZE + 1;
+      const end = Math.min(currentPage * PAGE_SIZE, total);
+      document.getElementById('paginationInfo').textContent = `${start}–${end} de ${total} órdenes`;
+
+      let btns = '';
+      btns += `<button ${currentPage === 1 ? 'disabled' : ''} onclick="goPage(${currentPage - 1})">← Anterior</button>`;
+      for (let i = 1; i <= pages; i++) {
+        if (pages > 7 && i > 2 && i < pages - 1 && Math.abs(i - currentPage) > 1) {
+          if (i === 3 || i === pages - 2) btns += `<button disabled>…</button>`;
+          continue;
+        }
+        btns += `<button class="${i === currentPage ? 'active' : ''}" onclick="goPage(${i})">${i}</button>`;
+      }
+      btns += `<button ${currentPage === pages ? 'disabled' : ''} onclick="goPage(${currentPage + 1})">Siguiente →</button>`;
+      document.getElementById('paginationButtons').innerHTML = btns;
+    }
+
+    function goPage(p) { currentPage = p; renderTable(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+    // ════════════════════════════════════════
+    //  CREATE / EDIT MODAL
+    // ════════════════════════════════════════
+    function openCreateModal() {
+      editingId = null;
+      document.getElementById('modalTitle').textContent = 'Nueva Orden de Trabajo';
+      document.getElementById('otForm').reset();
+      document.getElementById('formOtId').value = '';
+      document.getElementById('formPrioridad').value = 'Media';
+      document.getElementById('formFechaProg').value = MAINTEN.today();
+      // Reset tipo filter and restore full activo list
+      document.getElementById('formFiltroTipo').value = '';
+      MAINTEN.populateSelect(document.getElementById('formActivo'),
+        activos.map(a => ({ value: a.id, label: a.codigo + ' — ' + a.nombre })), 'Seleccionar activo...');
+      // Default vencimiento = +30 days
+      const venc = new Date();
+      venc.setDate(venc.getDate() + 30);
+      document.getElementById('formFechaVenc').value = venc.toISOString().split('T')[0];
+      document.getElementById('btnSaveOT').textContent = 'Crear orden';
+      MAINTEN.openModal('otModal');
+      document.getElementById('formTitulo').focus();
+    }
+
+    function openEditModal(id) {
+      const o = allOrdenes.find(x => x.id === id);
+      if (!o) return;
+
+      editingId = id;
+      document.getElementById('modalTitle').textContent = 'Editar Orden: ' + o.numero;
+      document.getElementById('formOtId').value = id;
+      document.getElementById('formTitulo').value = o.titulo;
+      // Pre-filter activos by the type of the selected activo
+      const activoData = activos.find(a => a.id === o.activo_id);
+      const tipoId = activoData?.tipo_activo_id || '';
+      document.getElementById('formFiltroTipo').value = tipoId;
+      const filtered = tipoId ? activos.filter(a => a.tipo_activo_id === tipoId) : activos;
+      MAINTEN.populateSelect(document.getElementById('formActivo'),
+        filtered.map(a => ({ value: a.id, label: a.codigo + ' — ' + a.nombre })), 'Seleccionar activo...');
+      document.getElementById('formActivo').value = o.activo_id || '';
+      document.getElementById('formTipoOT').value = o.tipo || '';
+      document.getElementById('formPrioridad').value = o.prioridad || 'Media';
+      document.getElementById('formTecnico').value = o.tecnico_id || '';
+      document.getElementById('formFechaProg').value = o.fecha_programada || '';
+      document.getElementById('formFechaVenc').value = o.fecha_vencimiento || '';
+      document.getElementById('formDescripcion').value = o.descripcion || '';
+
+      if (MAINTEN.isAdmin()) {
+        document.getElementById('formSede').value = o.sede_id || '';
+      }
+
+      document.getElementById('btnSaveOT').textContent = 'Guardar cambios';
+      MAINTEN.openModal('otModal');
+    }
+
+    async function saveOT() {
+      const btn = document.getElementById('btnSaveOT');
+      const titulo = document.getElementById('formTitulo').value.trim();
+      const activo_id = document.getElementById('formActivo').value;
+      const tipo = document.getElementById('formTipoOT').value;
+      const prioridad = document.getElementById('formPrioridad').value;
+      const tecnico_id = document.getElementById('formTecnico').value || null;
+      const fecha_programada = document.getElementById('formFechaProg').value;
+      const fecha_vencimiento = document.getElementById('formFechaVenc').value;
+      const descripcion = document.getElementById('formDescripcion').value.trim();
+
+      // Validate
+      if (!titulo) { MAINTEN.showToast('El título es obligatorio', 'error'); return; }
+      if (!activo_id) { MAINTEN.showToast('Selecciona un activo', 'error'); return; }
+      if (!tipo) { MAINTEN.showToast('Selecciona el tipo de orden', 'error'); return; }
+      if (!prioridad) { MAINTEN.showToast('Selecciona la prioridad', 'error'); return; }
+      if (!fecha_programada) { MAINTEN.showToast('La fecha programada es obligatoria', 'error'); return; }
+      if (!fecha_vencimiento) { MAINTEN.showToast('La fecha de vencimiento es obligatoria', 'error'); return; }
+
+      // Sede
+      let sede_id;
+      const selectedActivo = activos.find(a => a.id === activo_id);
+      if (MAINTEN.isAdmin()) {
+        sede_id = document.getElementById('formSede').value;
+        if (!sede_id) { MAINTEN.showToast('Selecciona una sede', 'error'); return; }
+      } else {
+        sede_id = selectedActivo?.sede_id || MAINTEN.getSedeId();
+      }
+
+      const record = {
+        empresa_id: MAINTEN.getEmpresaId(),
+        sede_id,
+        activo_id,
+        tipo,
+        prioridad,
+        tecnico_id,
+        titulo,
+        descripcion: descripcion || null,
+        fecha_programada,
+        fecha_vencimiento,
+        periodo_anio: new Date(fecha_programada).getFullYear(),
+        periodo_mes: new Date(fecha_programada).getMonth() + 1,
+      };
+
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+
+      try {
+        const sb = MAINTEN.supabase();
+        let error;
+
+        if (editingId) {
+          ({ error } = await sb.from('ordenes_trabajo').update(record).eq('id', editingId));
+        } else {
+          // Generate OT number via RPC
+          const { data: numData, error: numErr } = await sb.rpc('generar_codigo', {
+            p_empresa_id: MAINTEN.getEmpresaId(),
+            p_prefijo: 'OT'
+          });
+
+          if (numErr) throw numErr;
+          record.numero = numData;
+          record.creado_por = MAINTEN.getCurrentProfile().id;
+          record.estado = 'Pendiente';
+
+          ({ error } = await sb.from('ordenes_trabajo').insert(record));
+        }
+
+        if (error) throw error;
+
+        MAINTEN.showToast(editingId ? 'Orden actualizada' : 'Orden creada correctamente', 'success');
+        MAINTEN.closeModal('otModal');
+        await loadOrdenes();
+
+      } catch (err) {
+        console.error('Save error:', err);
+        MAINTEN.showToast('Error al guardar: ' + (err.message || err), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = editingId ? 'Guardar cambios' : 'Crear orden';
+      }
+    }
+
+    // ════════════════════════════════════════
+    //  STATUS ACTIONS
+    // ════════════════════════════════════════
+    async function iniciarOT(id) {
+      try {
+        const sb = MAINTEN.supabase();
+        const { error } = await sb.from('ordenes_trabajo').update({
+          estado: 'En curso',
+          fecha_inicio: new Date().toISOString()
+        }).eq('id', id);
+        if (error) throw error;
+        MAINTEN.showToast('Orden iniciada', 'success');
+        await loadOrdenes();
+        showDetail(id);
+      } catch (err) {
+        MAINTEN.showToast('Error: ' + err.message, 'error');
+      }
+    }
+
+    function openCompletarModal(id) {
+      const o = allOrdenes.find(x => x.id === id);
+      if (!o) return;
+      completingOT = o;
+
+      document.getElementById('compFecha').value = MAINTEN.today();
+      document.getElementById('compDuracion').value = '';
+      document.getElementById('compCosto').value = '';
+      document.getElementById('compDescripcion').value = '';
+      document.getElementById('compFallo').value = '';
+
+      // Pre-select tecnico
+      document.getElementById('compTecnico').value = o.tecnico_id || MAINTEN.getCurrentProfile().id;
+
+      // Show fallo field for correctivas
+      const isCorrectiva = ['Correctiva', 'Emergencia'].includes(o.tipo);
+      document.getElementById('compFalloGroup').style.display = isCorrectiva ? '' : 'none';
+
+      // Reset photos
+      compFotosFiles = [];
+      compTaskFotos = {};
+      document.getElementById('compFotosInput').value = '';
+      document.getElementById('compFotosPreview').innerHTML = '';
+
+      // Render plan checklist if available
+      let checklist = o.checklist_snapshot;
+      if (typeof checklist === 'string') { try { checklist = JSON.parse(checklist); } catch(e) { checklist = []; } }
+      const group = document.getElementById('compChecklistGroup');
+      const chkContainer = document.getElementById('compChecklist');
+      const hasPhotoTasks = Array.isArray(checklist) && checklist.some(item => item.requiere_foto);
+
+      if (Array.isArray(checklist) && checklist.length > 0) {
+        group.style.display = '';
+        chkContainer.innerHTML = checklist.map((item, i) => {
+          const hasPhoto = !!item.requiere_foto;
+          return `
+          <div>
+            <div style="display:flex; align-items:flex-start; gap:10px; padding:9px 4px; border-bottom:${hasPhoto ? 'none' : '1px solid var(--border-light)'};">
+              <input type="checkbox" id="chk_comp_${i}"
+                style="margin-top:2px; width:16px; height:16px; accent-color:var(--primary); flex-shrink:0; cursor:pointer;">
+              <label for="chk_comp_${i}" style="cursor:pointer; flex:1; font-size:13px; display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
+                ${MAINTEN.escapeHtml(item.texto || item)}
+                ${item.requerido ? '<span style="color:var(--danger); font-size:11px;">(requerido)</span>' : ''}
+                ${hasPhoto ? '<span style="background:var(--info-bg); color:var(--primary); font-size:10px; font-weight:600; padding:1px 7px; border-radius:99px;">📷 foto</span>' : ''}
+              </label>
+            </div>
+            ${hasPhoto ? `
+            <div class="task-foto-section" id="taskFotoSection_${i}">
+              <button type="button" class="task-foto-add-btn" onclick="document.getElementById('taskFotoInput_${i}').click()">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                Agregar foto de evidencia
+              </button>
+              <input type="file" id="taskFotoInput_${i}" accept="image/png,image/jpeg,image/webp" multiple style="display:none;" onchange="addTaskFotos(${i}, this)">
+              <div class="task-foto-preview" id="taskFotoPreview_${i}"></div>
+            </div>` : ''}
+          </div>`;
+        }).join('');
+      } else {
+        group.style.display = 'none';
+        chkContainer.innerHTML = '';
+      }
+
+      // Si alguna tarea requiere foto, la sección general de fotos no es necesaria
+      document.getElementById('compFotosGroup').style.display = hasPhotoTasks ? 'none' : '';
+
+      MAINTEN.openModal('completarModal');
+    }
+
+    async function completarOT() {
+      if (!completingOT) return;
+      const btn = document.getElementById('btnCompletar');
+      const o = completingOT;
+
+      const fecha = document.getElementById('compFecha').value;
+      const duracion = document.getElementById('compDuracion').value;
+      const costo = document.getElementById('compCosto').value;
+      const tecnico_id = document.getElementById('compTecnico').value;
+      const descripcion = document.getElementById('compDescripcion').value.trim();
+      const fallo = document.getElementById('compFallo').value.trim();
+
+      if (!fecha) { MAINTEN.showToast('La fecha es obligatoria', 'error'); return; }
+      if (!tecnico_id) { MAINTEN.showToast('Selecciona el técnico ejecutor', 'error'); return; }
+      if (!descripcion || descripcion.length < 5) { MAINTEN.showToast('La descripción debe tener al menos 5 caracteres', 'error'); return; }
+
+      // Collect checklist results
+      let rawSnap = o.checklist_snapshot;
+      if (typeof rawSnap === 'string') { try { rawSnap = JSON.parse(rawSnap); } catch(e) { rawSnap = []; } }
+
+      const _hasPhotoTasks = Array.isArray(rawSnap) && rawSnap.some(it => it.requiere_foto);
+
+      // Validar ítems marcados como requeridos (checkbox debe estar marcado)
+      if (Array.isArray(rawSnap) && rawSnap.length) {
+        const faltantes = rawSnap.reduce((acc, item, i) => {
+          if (item.requerido && !document.getElementById(`chk_comp_${i}`)?.checked) acc.push(i + 1);
+          return acc;
+        }, []);
+        if (faltantes.length) {
+          MAINTEN.showToast(
+            `Ítem${faltantes.length > 1 ? 's' : ''} obligatorio${faltantes.length > 1 ? 's' : ''} sin completar: ${faltantes.join(', ')}`,
+            'error'
+          );
+          return;
+        }
+      }
+
+      // Si no hay fotos por tarea, se exige la foto general
+      if (!_hasPhotoTasks && !compFotosFiles.length) {
+        MAINTEN.showToast('Debes adjuntar al menos una foto del trabajo realizado', 'error');
+        return;
+      }
+
+      // Validate that tasks requiring photo have at least one photo
+      if (_hasPhotoTasks) {
+        const missing = rawSnap.reduce((acc, item, i) => {
+          if (item.requiere_foto && (!compTaskFotos[i] || !compTaskFotos[i].length)) acc.push(i + 1);
+          return acc;
+        }, []);
+        if (missing.length) {
+          MAINTEN.showToast(`Ítem${missing.length > 1 ? 's' : ''} ${missing.join(', ')}: falta foto de evidencia`, 'error');
+          return;
+        }
+      }
+
+      const checklist_completado = Array.isArray(rawSnap) ? rawSnap.map((item, i) => ({
+        id: item.id || i + 1,
+        texto: item.texto || item,
+        completado: document.getElementById(`chk_comp_${i}`)?.checked || false,
+        requerido: item.requerido || false,
+        requiere_foto: item.requiere_foto || false,
+      })) : [];
+
+      btn.disabled = true;
+      btn.textContent = 'Completando...';
+
+      try {
+        const sb = MAINTEN.supabase();
+
+        // 1. Upload general photos
+        btn.textContent = 'Subiendo fotos...';
+        const adjuntos = await uploadCompFotos(o.activo_id);
+        if (adjuntos.length < compFotosFiles.length) {
+          MAINTEN.showToast(`${compFotosFiles.length - adjuntos.length} foto(s) generales no pudieron subirse`, 'warning');
+        }
+
+        // Upload per-task photos and attach to checklist_completado
+        for (const [idxStr, files] of Object.entries(compTaskFotos)) {
+          const idx = parseInt(idxStr);
+          if (!files.length) continue;
+          const taskAdjuntos = [];
+          for (const file of files) {
+            const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+            const path = `${o.activo_id}/task${idx}_${Date.now()}_${safeName}`;
+            const sb2 = MAINTEN.supabase();
+            const { error: upErr } = await sb2.storage.from('revisiones').upload(path, file, { upsert: false });
+            if (upErr) { console.error('Task foto upload:', upErr); continue; }
+            const { data: { publicUrl } } = sb2.storage.from('revisiones').getPublicUrl(path);
+            taskAdjuntos.push({ nombre: file.name, url: publicUrl, tipo: file.type });
+          }
+          if (checklist_completado[idx]) checklist_completado[idx].fotos = taskAdjuntos;
+        }
+
+        btn.textContent = 'Completando...';
+
+        // 2. Update OT → Completada (trigger handles retraso)
+        const { error: otErr } = await sb.from('ordenes_trabajo').update({
+          estado: 'Completada',
+          tecnico_id: tecnico_id
+        }).eq('id', o.id);
+
+        if (otErr) throw otErr;
+
+        // 3. Map tipo OT → tipo mantenimiento
+        const tipoMap = {
+          'Preventiva': 'Preventivo',
+          'Correctiva': 'Correctivo',
+          'Predictiva': 'Predictivo',
+          'Emergencia': 'Emergencia'
+        };
+
+        // 4. Create registro de mantenimiento
+        const registro = {
+          empresa_id: o.empresa_id,
+          sede_id: o.sede_id,
+          activo_id: o.activo_id,
+          orden_trabajo_id: o.id,
+          tecnico_id,
+          tipo: tipoMap[o.tipo] || 'Preventivo',
+          fecha_realizado: fecha,
+          duracion_hrs: duracion ? parseFloat(duracion) : null,
+          costo_clp: costo ? parseInt(costo) : null,
+          descripcion_trabajo: descripcion,
+          descripcion_fallo: fallo || null,
+          checklist_completado: checklist_completado.length ? checklist_completado : null,
+          adjuntos,
+        };
+
+        const { error: rmErr } = await sb.from('registros_mantenimiento').insert(registro);
+        if (rmErr) throw rmErr;
+
+        MAINTEN.showToast('Orden completada y mantenimiento registrado', 'success');
+        MAINTEN.closeModal('completarModal');
+        completingOT = null;
+        await loadOrdenes();
+        showDetail(o.id);
+
+      } catch (err) {
+        console.error('Complete error:', err);
+        MAINTEN.showToast('Error: ' + (err.message || err), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Completar y registrar';
+      }
+    }
+
+    async function cancelarOT(id) {
+      const ok = await MAINTEN.confirmDialog(
+        '¿Cancelar esta orden de trabajo? Esta acción no se puede deshacer.',
+        'Cancelar orden'
+      );
+      if (!ok) return;
+
+      try {
+        const sb = MAINTEN.supabase();
+        const { error } = await sb.from('ordenes_trabajo').update({
+          estado: 'Cancelada'
+        }).eq('id', id);
+        if (error) throw error;
+        MAINTEN.showToast('Orden cancelada', 'success');
+        await loadOrdenes();
+        showDetail(id);
+      } catch (err) {
+        MAINTEN.showToast('Error: ' + err.message, 'error');
+      }
+    }
+
+    // ════════════════════════════════════════
+    //  DETAIL VIEW
+    // ════════════════════════════════════════
+    function showDetail(id) {
+      const o = allOrdenes.find(x => x.id === id);
+      if (!o) return;
+      currentDetail = o;
+
+      window.location.hash = 'ot=' + encodeURIComponent(o.numero);
+      document.getElementById('viewTable').classList.add('hidden');
+      document.getElementById('viewDetail').classList.add('active');
+
+      renderDetail(o);
+    }
+
+    function renderDetail(o) {
+      const isAdminOrSup = MAINTEN.isAdmin() || MAINTEN.isSupervisor();
+      const isMyOT = o.tecnico_id === MAINTEN.getCurrentProfile().id;
+      const canAct = isAdminOrSup || isMyOT;
+
+      const tecNombre = o.tecnico ? o.tecnico.nombre + ' ' + (o.tecnico.apellido || '') : 'Sin asignar';
+      const activoNombre = o.activo ? o.activo.codigo + ' — ' + o.activo.nombre : '—';
+      const isOverdue = o.fecha_vencimiento && new Date(o.fecha_vencimiento) < new Date(MAINTEN.today()) && !['Completada', 'Cancelada'].includes(o.estado);
+
+      // Status timeline
+      const steps = ['Pendiente', 'En curso', 'Completada'];
+      let statusHTML = '<div class="status-timeline">';
+      steps.forEach((step, i) => {
+        const stepStates = {
+          'Pendiente': o.estado === 'Pendiente' ? 'active' : (o.estado !== 'Pendiente' ? 'done' : ''),
+          'En curso': o.estado === 'En curso' ? 'active' : (o.estado === 'Completada' ? 'done' : ''),
+          'Completada': o.estado === 'Completada' ? 'done' : ''
+        };
+        let cls = stepStates[step] || '';
+        if (o.estado === 'Vencida' && step === 'Pendiente') cls = 'overdue';
+        if (o.estado === 'Cancelada') cls = '';
+
+        const icons = {
+          'Pendiente': '<circle cx="12" cy="12" r="10"/>',
+          'En curso': '<polygon points="5 3 19 12 5 21 5 3"/>',
+          'Completada': '<polyline points="20 6 9 17 4 12"/>'
+        };
+
+        statusHTML += `
+          <div class="status-step ${cls}">
+            <div class="status-step-dot"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">${icons[step]}</svg></div>
+            <span class="status-step-label">${step}</span>
+          </div>
+        `;
+        if (i < steps.length - 1) {
+          const lineDone = (i === 0 && ['En curso', 'Completada'].includes(o.estado)) || (i === 1 && o.estado === 'Completada');
+          statusHTML += `<div class="status-line ${lineDone ? 'done' : ''}"></div>`;
+        }
+      });
+      statusHTML += '</div>';
+
+      if (o.estado === 'Vencida') {
+        statusHTML = `<div class="retraso-alert">
+          <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Esta orden ha vencido${o.dias_retraso ? ' (' + o.dias_retraso + ' días de retraso)' : ''}
+        </div>` + statusHTML;
+      }
+      if (o.estado === 'Cancelada') {
+        statusHTML = `<div class="retraso-alert" style="background:var(--surface-hover); border-color:var(--border); color:var(--text-2);">
+          <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+          Esta orden fue cancelada
+        </div>`;
+      }
+
+      // Action buttons
+      let actionsHTML = '<div class="detail-actions">';
+      if (canAct && o.estado === 'Pendiente') {
+        actionsHTML += `<button class="btn btn-primary" onclick="iniciarOT('${o.id}')">▶ Iniciar trabajo</button>`;
+      }
+      if (canAct && ['Pendiente', 'En curso', 'Vencida'].includes(o.estado)) {
+        actionsHTML += `<button class="btn btn-success" onclick="openCompletarModal('${o.id}')">✓ Completar</button>`;
+      }
+      if (isAdminOrSup && ['Pendiente', 'En curso'].includes(o.estado)) {
+        actionsHTML += `<button class="btn btn-outline" onclick="openEditModal('${o.id}')">Editar</button>`;
+        actionsHTML += `<button class="btn btn-ghost text-danger" onclick="cancelarOT('${o.id}')">Cancelar OT</button>`;
+      }
+      actionsHTML += '</div>';
+
+      // Checklist
+      let checklistHTML = '';
+      const checklist = o.checklist_snapshot;
+      if (checklist && Array.isArray(checklist) && checklist.length > 0) {
+        const reqCount = checklist.filter(it => it.requerido).length;
+        const fotoCount = checklist.filter(it => it.requiere_foto).length;
+        checklistHTML = `
+          <div class="card mt-16">
+            <div class="card-header" style="justify-content:space-between;">
+              <h3 class="card-title">Checklist</h3>
+              <span class="text-xs text-muted">${checklist.length} ítem${checklist.length !== 1 ? 's' : ''}${reqCount ? ' · ' + reqCount + ' obligatorio' + (reqCount > 1 ? 's' : '') : ''}${fotoCount ? ' · ' + fotoCount + ' con foto' : ''}</span>
+            </div>
+            <ul class="checklist-v2">
+              ${checklist.map((item, i) => `
+                <li class="checklist-item-v2">
+                  <div class="item-num">${i + 1}</div>
+                  <div class="item-body">
+                    <div class="item-text">${MAINTEN.escapeHtml(item.texto || item)}</div>
+                    <div class="item-badges">
+                      ${item.requerido ? '<span class="item-badge item-badge-required">Obligatorio</span>' : ''}
+                      ${item.requiere_foto ? '<span class="item-badge item-badge-foto">📷 Requiere foto</span>' : ''}
+                    </div>
+                  </div>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        `;
+      }
+
+      const content = document.getElementById('detailContent');
+      content.innerHTML = `
+        <div class="detail-header">
+          <div>
+            <div class="detail-title-row">
+              <h2 class="detail-title">${MAINTEN.escapeHtml(o.titulo)}</h2>
+              <span class="detail-code">${MAINTEN.escapeHtml(o.numero)}</span>
+              ${MAINTEN.badgeEstadoOT(o.estado)}
+            </div>
+            <div class="detail-meta">
+              <span><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg> ${MAINTEN.escapeHtml(activoNombre)}</span>
+              <span>${MAINTEN.badgeTipoMantenimiento(o.tipo)}</span>
+              <span>${MAINTEN.badgePrioridad(o.prioridad)}</span>
+            </div>
+          </div>
+          <div class="page-actions">
+            ${o.completada_con_retraso ? '<span class="badge badge-vencida">Completada con retraso</span>' : ''}
+          </div>
+        </div>
+
+        ${statusHTML}
+
+        <div class="detail-info-grid">
+          <div class="detail-info-item">
+            <div class="detail-info-label">Técnico asignado</div>
+            <div class="detail-info-value">${MAINTEN.escapeHtml(tecNombre)}</div>
+          </div>
+          <div class="detail-info-item">
+            <div class="detail-info-label">Fecha programada</div>
+            <div class="detail-info-value">${MAINTEN.formatDate(o.fecha_programada)}</div>
+          </div>
+          <div class="detail-info-item">
+            <div class="detail-info-label">Fecha vencimiento</div>
+            <div class="detail-info-value ${isOverdue ? 'text-danger' : ''}">${MAINTEN.formatDate(o.fecha_vencimiento)}</div>
+            ${isOverdue ? '<div class="text-xs text-danger" style="margin-top:2px;">⚠ Vencida</div>' : ''}
+          </div>
+          <div class="detail-info-item">
+            <div class="detail-info-label">${o.estado === 'Completada' ? 'Completada el' : 'Iniciada el'}</div>
+            <div class="detail-info-value">${o.estado === 'Completada' ? MAINTEN.formatDateTime(o.fecha_completada) : (o.fecha_inicio ? MAINTEN.formatDateTime(o.fecha_inicio) : '—')}</div>
+          </div>
+          ${o.completada_con_retraso ? `
+          <div class="detail-info-item" style="border-color:var(--danger-border);">
+            <div class="detail-info-label">Días de retraso</div>
+            <div class="detail-info-value text-danger">${o.dias_retraso || 0} días</div>
+          </div>` : ''}
+          ${o.sede ? `
+          <div class="detail-info-item">
+            <div class="detail-info-label">Sede</div>
+            <div class="detail-info-value">${MAINTEN.escapeHtml(o.sede.nombre)}</div>
+          </div>` : ''}
+        </div>
+
+        ${o.descripcion ? `
+        <div class="card mb-16">
+          <div class="card-header"><h3 class="card-title">Descripción</h3></div>
+          <div class="desc-box">${MAINTEN.escapeHtml(o.descripcion)}</div>
+        </div>` : ''}
+
+        ${checklistHTML}
+
+        <div class="mt-24">
+          ${actionsHTML}
+        </div>
+      `;
+    }
+
+    function previewCompFotos(input) {
+      compFotosFiles = Array.from(input.files);
+      renderCompFotosPreview();
+    }
+
+    function removeCompFoto(idx) {
+      compFotosFiles.splice(idx, 1);
+      renderCompFotosPreview();
+    }
+
+    function renderCompFotosPreview() {
+      const preview = document.getElementById('compFotosPreview');
+      preview.innerHTML = '';
+      compFotosFiles.forEach((file, i) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const div = document.createElement('div');
+          div.className = 'comp-foto-thumb';
+          div.innerHTML = `
+            <img src="${e.target.result}" alt="${MAINTEN.escapeHtml(file.name)}">
+            <button class="btn-remove-foto" onclick="removeCompFoto(${i})" title="Quitar foto">×</button>
+          `;
+          preview.appendChild(div);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function addTaskFotos(idx, input) {
+      if (!compTaskFotos[idx]) compTaskFotos[idx] = [];
+      compTaskFotos[idx].push(...Array.from(input.files));
+      renderTaskFotosPreview(idx);
+      input.value = '';
+    }
+
+    function removeTaskFoto(idx, fotoIdx) {
+      compTaskFotos[idx].splice(fotoIdx, 1);
+      renderTaskFotosPreview(idx);
+    }
+
+    function renderTaskFotosPreview(idx) {
+      const preview = document.getElementById('taskFotoPreview_' + idx);
+      if (!preview) return;
+      preview.innerHTML = '';
+      (compTaskFotos[idx] || []).forEach((file, fi) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const div = document.createElement('div');
+          div.className = 'task-foto-thumb';
+          div.innerHTML = `
+            <img src="${e.target.result}" alt="${MAINTEN.escapeHtml(file.name)}">
+            <button class="btn-remove-task-foto" onclick="removeTaskFoto(${idx},${fi})" title="Quitar">×</button>
+          `;
+          preview.appendChild(div);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadCompFotos(activoId) {
+      if (!compFotosFiles.length) return [];
+      const sb = MAINTEN.supabase();
+      const uploaded = [];
+      for (const file of compFotosFiles) {
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const path = `${activoId}/${Date.now()}_${safeName}`;
+        const { error } = await sb.storage.from('revisiones').upload(path, file, { upsert: false });
+        if (error) { console.error('Upload error:', error); continue; }
+        const { data: { publicUrl } } = sb.storage.from('revisiones').getPublicUrl(path);
+        uploaded.push({ nombre: file.name, url: publicUrl, tipo: file.type });
+      }
+      return uploaded;
+    }
+
+    // ════════════════════════════════════════
+    //  KANBAN VIEW
+    // ════════════════════════════════════════
+    function switchView(mode) {
+      viewMode = mode;
+      const tableContainer = document.querySelector('.table-container');
+      const pagination      = document.getElementById('pagination');
+      const kanbanBoard     = document.getElementById('kanbanBoard');
+      const tecnicosBoard   = document.getElementById('tecnicosBoard');
+      const calendarioBoard = document.getElementById('calendarioBoard');
+
+      ['table','kanban','tecnicos','calendario'].forEach(m =>
+        document.getElementById('btnView' + m.charAt(0).toUpperCase() + m.slice(1))
+          ?.classList.toggle('active', m === mode)
+      );
+
+      tableContainer.style.display   = mode === 'table'      ? 'block' : 'none';
+      pagination.style.display       = 'none';
+      kanbanBoard.style.display      = mode === 'kanban'     ? 'block' : 'none';
+      tecnicosBoard.style.display    = mode === 'tecnicos'   ? 'block' : 'none';
+      calendarioBoard.style.display  = mode === 'calendario' ? 'block' : 'none';
+
+      if      (mode === 'kanban')     { kanbanOffsets = {}; renderKanban(); }
+      else if (mode === 'tecnicos')   { renderTecnicos(); }
+      else if (mode === 'calendario') { renderCalendario(); }
+      else                            { renderTable(); }
+    }
+
+    function renderKanban() {
+      const board = document.getElementById('kanbanBoard');
+      board.innerHTML = `<div class="kanban-board">${
+        KANBAN_COLS.map(col => renderKanbanCol(col)).join('')
+      }</div>`;
+    }
+
+    function renderKanbanCol(col) {
+      const ots = filteredOrdenes.filter(o => o.estado === col.estado);
+      const shown = kanbanOffsets[col.estado] || KANBAN_PAGE;
+      const visible = ots.slice(0, shown);
+      const remaining = ots.length - shown;
+
+      const cardsHTML = visible.length
+        ? visible.map(o => renderKanbanCard(o)).join('')
+        : `<div class="kanban-empty">Sin órdenes</div>`;
+
+      return `
+        <div class="kanban-col">
+          <div class="kanban-col-header">
+            <div class="kanban-col-title">
+              <span class="kanban-col-dot" style="background:${col.dot};"></span>
+              ${col.estado}
+            </div>
+            <span class="kanban-col-count">${ots.length}</span>
+          </div>
+          <div class="kanban-cards">${cardsHTML}</div>
+          ${remaining > 0 ? `<button class="kanban-load-more" onclick="loadMoreKanban('${col.estado}')">Ver ${Math.min(KANBAN_PAGE, remaining)} más de ${ots.length}</button>` : ''}
+        </div>
+      `;
+    }
+
+    function renderKanbanCard(o) {
+      const tecNombre = o.tecnico ? o.tecnico.nombre + ' ' + (o.tecnico.apellido || '') : 'Sin asignar';
+      const isOverdue = o.estado === 'Vencida' || (o.estado === 'Pendiente' && o.fecha_vencimiento && new Date(o.fecha_vencimiento) < new Date(MAINTEN.today()));
+
+      return `
+        <div class="kanban-card" onclick="showDetail('${o.id}')">
+          <div class="kanban-card-code">${MAINTEN.escapeHtml(o.numero)}</div>
+          <div class="kanban-card-title">${MAINTEN.escapeHtml(o.titulo)}</div>
+          ${o.activo ? `<div class="kanban-card-activo">${MAINTEN.escapeHtml(o.activo.codigo)} — ${MAINTEN.escapeHtml(o.activo.nombre)}</div>` : ''}
+          <div class="kanban-card-badges">
+            ${MAINTEN.badgePrioridad(o.prioridad)}
+            ${MAINTEN.badgeTipoMantenimiento(o.tipo)}
+          </div>
+          <div class="kanban-card-footer">
+            <span>${MAINTEN.escapeHtml(tecNombre)}</span>
+            <span ${isOverdue ? 'style="color:var(--danger);"' : ''}>${MAINTEN.formatDateShort(o.fecha_vencimiento)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function loadMoreKanban(estado) {
+      kanbanOffsets[estado] = (kanbanOffsets[estado] || KANBAN_PAGE) + KANBAN_PAGE;
+      renderKanban();
+    }
+
+    // ════════════════════════════════════════
+    //  TÉCNICOS WORKLOAD VIEW
+    // ════════════════════════════════════════
+    const AVATAR_COLORS = ['#6366f1','#0d9488','#f59e0b','#ec4899','#8b5cf6','#14b8a6','#f97316','#06b6d4'];
+
+    function avatarColor(name) {
+      let hash = 0;
+      for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+      return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+    }
+
+    function avatarInitials(name) {
+      const parts = name.trim().split(/\s+/);
+      return parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : name.substring(0, 2).toUpperCase();
+    }
+
+    function renderTecnicos() {
+      const board = document.getElementById('tecnicosBoard');
+
+      // Group by tecnico
+      const groups = {};
+      filteredOrdenes.forEach(o => {
+        const key = o.tecnico_id || '__sin_asignar__';
+        if (!groups[key]) {
+          const nombre = o.tecnico ? (o.tecnico.nombre + ' ' + (o.tecnico.apellido || '')).trim() : 'Sin asignar';
+          groups[key] = { nombre, ots: [] };
+        }
+        groups[key].ots.push(o);
+      });
+
+      const entries = Object.values(groups);
+
+      if (!entries.length) {
+        board.innerHTML = `<div class="table-empty" style="padding:40px 0;">
+          <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          <p>No hay técnicos con órdenes en el filtro actual</p>
+        </div>`;
+        return;
+      }
+
+      // Sort: técnicos con vencidas primero, luego por total activas desc
+      entries.sort((a, b) => {
+        const vA = a.ots.filter(o => o.estado === 'Vencida').length;
+        const vB = b.ots.filter(o => o.estado === 'Vencida').length;
+        if (vB !== vA) return vB - vA;
+        const actA = a.ots.filter(o => ['Pendiente','En curso','Vencida'].includes(o.estado)).length;
+        const actB = b.ots.filter(o => ['Pendiente','En curso','Vencida'].includes(o.estado)).length;
+        return actB - actA;
+      });
+
+      board.innerHTML = `<div class="tecnicos-grid">${entries.map(g => renderTecnicoCard(g)).join('')}</div>`;
+    }
+
+    function renderTecnicoCard(g) {
+      const counts = {
+        pendiente:  g.ots.filter(o => o.estado === 'Pendiente').length,
+        enCurso:    g.ots.filter(o => o.estado === 'En curso').length,
+        vencida:    g.ots.filter(o => o.estado === 'Vencida').length,
+        completada: g.ots.filter(o => o.estado === 'Completada').length,
+      };
+      const totalActivas = counts.pendiente + counts.enCurso + counts.vencida;
+      const hasVencidas = counts.vencida > 0;
+      const color = g.nombre === 'Sin asignar' ? '#9ca3af' : avatarColor(g.nombre);
+      const initials = g.nombre === 'Sin asignar' ? '—' : avatarInitials(g.nombre);
+
+      return `
+        <div class="tecnico-card ${hasVencidas ? 'has-vencidas' : ''}">
+          <div class="tecnico-card-header">
+            <div class="tecnico-avatar" style="background:${color};">${initials}</div>
+            <div>
+              <div class="tecnico-card-name">${MAINTEN.escapeHtml(g.nombre)}</div>
+              <div class="tecnico-card-sub">${g.ots.length} orden${g.ots.length !== 1 ? 'es' : ''} en total</div>
+            </div>
+          </div>
+          <div class="tecnico-stats">
+            <div class="tecnico-stat pendiente">
+              <span class="tecnico-stat-num">${counts.pendiente}</span>
+              <span class="tecnico-stat-label">Pendiente${counts.pendiente !== 1 ? 's' : ''}</span>
+            </div>
+            <div class="tecnico-stat en-curso">
+              <span class="tecnico-stat-num">${counts.enCurso}</span>
+              <span class="tecnico-stat-label">En curso</span>
+            </div>
+            <div class="tecnico-stat vencida">
+              <span class="tecnico-stat-num">${counts.vencida}</span>
+              <span class="tecnico-stat-label">Vencida${counts.vencida !== 1 ? 's' : ''}</span>
+            </div>
+            <div class="tecnico-stat completada">
+              <span class="tecnico-stat-num">${counts.completada}</span>
+              <span class="tecnico-stat-label">Completada${counts.completada !== 1 ? 's' : ''}</span>
+            </div>
+          </div>
+          <div class="tecnico-card-footer">
+            <span>Activas: <strong>${totalActivas}</strong></span>
+            ${hasVencidas ? '<span style="color:var(--danger); font-weight:600;">⚠ Tiene vencidas</span>' : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    // ════════════════════════════════════════
+    //  CALENDARIO VIEW
+    // ════════════════════════════════════════
+    const CAL_MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    const CAL_DAYS   = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+    const CAL_ESTADO_CLASS = { 'Pendiente':'pendiente','En curso':'en-curso','Vencida':'vencida','Completada':'completada','Cancelada':'cancelada' };
+
+    function renderCalendario() {
+      const board = document.getElementById('calendarioBoard');
+
+      // Group by fecha_vencimiento
+      const byDate = {};
+      filteredOrdenes.forEach(o => {
+        if (!o.fecha_vencimiento) return;
+        const d = o.fecha_vencimiento.substring(0, 10);
+        if (!byDate[d]) byDate[d] = [];
+        byDate[d].push(o);
+      });
+
+      const todayStr   = MAINTEN.today();
+      const firstDay   = new Date(calendarYear, calendarMonth, 1);
+      const lastDay    = new Date(calendarYear, calendarMonth + 1, 0);
+      const prevLast   = new Date(calendarYear, calendarMonth, 0).getDate();
+      // Monday-first offset (Sun=6, Mon=0 … Sat=5)
+      let startOffset  = firstDay.getDay();
+      startOffset = startOffset === 0 ? 6 : startOffset - 1;
+
+      // Summary stats for the visible month
+      const monthOts = filteredOrdenes.filter(o => {
+        if (!o.fecha_vencimiento) return false;
+        const d = new Date(o.fecha_vencimiento);
+        return d.getFullYear() === calendarYear && d.getMonth() === calendarMonth;
+      });
+      const mPend = monthOts.filter(o => o.estado === 'Pendiente').length;
+      const mCurso = monthOts.filter(o => o.estado === 'En curso').length;
+      const mVenc  = monthOts.filter(o => o.estado === 'Vencida').length;
+      const mComp  = monthOts.filter(o => o.estado === 'Completada').length;
+
+      let html = `
+        <div class="calendar-nav">
+          <button class="calendar-nav-btn" onclick="navCalendar(-1)">← Anterior</button>
+          <span class="calendar-title">${CAL_MONTHS[calendarMonth]} ${calendarYear}</span>
+          <button class="calendar-nav-btn" onclick="navCalendar(1)">Siguiente →</button>
+        </div>
+        <div class="calendar-summary">
+          <span class="calendar-summary-item"><span class="calendar-summary-dot" style="background:#6366f1;"></span><strong>${mPend}</strong>&nbsp;Pendientes</span>
+          <span class="calendar-summary-item"><span class="calendar-summary-dot" style="background:#f59e0b;"></span><strong>${mCurso}</strong>&nbsp;En curso</span>
+          <span class="calendar-summary-item"><span class="calendar-summary-dot" style="background:#ef4444;"></span><strong>${mVenc}</strong>&nbsp;Vencidas</span>
+          <span class="calendar-summary-item"><span class="calendar-summary-dot" style="background:#10b981;"></span><strong>${mComp}</strong>&nbsp;Completadas</span>
+          <span class="calendar-summary-item" style="margin-left:auto; color:var(--text-3);">${monthOts.length} OT${monthOts.length !== 1 ? 's' : ''} con vencimiento en este mes</span>
+        </div>
+        <div class="calendar-grid">
+          ${CAL_DAYS.map(d => `<div class="calendar-header-cell">${d}</div>`).join('')}
+      `;
+
+      // Leading cells (prev month days)
+      for (let i = startOffset - 1; i >= 0; i--) {
+        html += `<div class="calendar-day other-month"><span class="calendar-day-num">${prevLast - i}</span></div>`;
+      }
+
+      // Current month days
+      for (let d = 1; d <= lastDay.getDate(); d++) {
+        const dateStr = `${calendarYear}-${String(calendarMonth + 1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const isToday = dateStr === todayStr;
+        const ots = byDate[dateStr] || [];
+        const maxShow = 4;
+        const visible = ots.slice(0, maxShow);
+        const extra = ots.length - maxShow;
+
+        html += `<div class="calendar-day ${isToday ? 'today' : ''}">
+          <span class="calendar-day-num">${d}</span>
+          ${visible.map(o => `<div class="calendar-ot-chip ${CAL_ESTADO_CLASS[o.estado] || 'pendiente'}" onclick="showDetail('${o.id}')" title="${MAINTEN.escapeHtml(o.titulo)} (${o.estado})">${MAINTEN.escapeHtml(o.numero)}</div>`).join('')}
+          ${extra > 0 ? `<div class="calendar-more">+${extra} más</div>` : ''}
+        </div>`;
+      }
+
+      // Trailing cells (next month days)
+      const totalCells = startOffset + lastDay.getDate();
+      const trailing   = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+      for (let d = 1; d <= trailing; d++) {
+        html += `<div class="calendar-day other-month"><span class="calendar-day-num">${d}</span></div>`;
+      }
+
+      html += '</div>';
+      board.innerHTML = html;
+    }
+
+    function navCalendar(delta) {
+      calendarMonth += delta;
+      if (calendarMonth > 11) { calendarMonth = 0; calendarYear++; }
+      if (calendarMonth < 0)  { calendarMonth = 11; calendarYear--; }
+      renderCalendario();
+    }
+
+    function showTableView() {
+      document.getElementById('viewTable').classList.remove('hidden');
+      document.getElementById('viewDetail').classList.remove('active');
+      window.location.hash = '';
+      currentDetail = null;
+    }
+
+    function checkHashRoute() {
+      const hash = window.location.hash;
+      if (hash.startsWith('#ot=')) {
+        const numero = decodeURIComponent(hash.substring(4));
+        const ot = allOrdenes.find(o => o.numero === numero);
+        if (ot) showDetail(ot.id);
+      }
+    }
+
+    window.addEventListener('hashchange', () => {
+      const hash = window.location.hash;
+      if (!hash || hash === '#') {
+        showTableView();
+      } else if (hash.startsWith('#ot=')) {
+        const numero = decodeURIComponent(hash.substring(4));
+        const ot = allOrdenes.find(o => o.numero === numero);
+        if (ot) showDetail(ot.id);
+      }
+    });
+  </script>
+</body>
+</html>

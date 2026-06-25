@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAINTEN — Configuración</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .logo-preview-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-top: 8px;
+    }
+    .logo-preview {
+      width: 80px;
+      height: 80px;
+      border-radius: var(--radius-md);
+      border: 2px dashed var(--border);
+      object-fit: contain;
+      background: var(--surface-hover);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .logo-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .logo-preview.placeholder svg {
+      width: 32px;
+      height: 32px;
+      stroke: var(--text-3);
+    }
+    .tipo-icon-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tipo-icon-cell svg {
+      width: 18px;
+      height: 18px;
+      stroke: var(--primary);
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+    .sede-direccion { font-size: 12px; color: var(--text-2); }
+    .empresa-form-max { max-width: 540px; }
+
+    /* ── Audit log ── */
+    .audit-op {
+      display: inline-block; padding: 2px 9px; border-radius: var(--radius-full);
+      font-size: 11px; font-weight: 700; letter-spacing: 0.3px; white-space: nowrap;
+    }
+    .audit-op-INSERT { background: #d1fae5; color: #065f46; }
+    .audit-op-UPDATE { background: #fef3c7; color: #92400e; }
+    .audit-op-DELETE { background: #fee2e2; color: #991b1b; }
+    .audit-tabla-badge {
+      font-size: 11px; font-family: var(--font-mono); color: var(--primary-light);
+      background: var(--info-bg); padding: 2px 7px; border-radius: var(--radius-full);
+    }
+    .audit-campos {
+      display: flex; flex-wrap: wrap; gap: 3px;
+    }
+    .audit-campo-chip {
+      display: inline-block; padding: 1px 6px;
+      background: var(--surface-hover); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); font-size: 10px; font-family: var(--font-mono);
+      color: var(--text-2);
+    }
+    .audit-diff-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    }
+    @media (max-width: 640px) { .audit-diff-grid { grid-template-columns: 1fr; } }
+    .audit-diff-block {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-md); overflow: hidden;
+    }
+    .audit-diff-label {
+      padding: 7px 12px; font-size: 11px; font-weight: 600;
+      background: var(--surface-hover); border-bottom: 1px solid var(--border);
+      text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-2);
+    }
+    .audit-diff-content {
+      padding: 10px 12px; font-size: 11px; font-family: var(--font-mono);
+      white-space: pre-wrap; overflow: auto; max-height: 320px;
+      line-height: 1.6; color: var(--text-1);
+    }
+    .audit-diff-empty { padding: 16px 12px; font-size: 12px; color: var(--text-3); text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <main class="main-content">
+
+      <div class="page-header">
+        <div>
+          <h1>Configuración</h1>
+          <p class="subtitle">Empresa, tipos de activo y sedes del sistema</p>
+        </div>
+      </div>
+
+      <!-- ── Tabs ── -->
+      <div class="tabs" id="mainTabs">
+        <button class="tab active" data-tab="empresa">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+          Empresa
+        </button>
+        <button class="tab" data-tab="tipos">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+          Tipos de Activo
+        </button>
+        <button class="tab" data-tab="sedes">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Sedes
+        </button>
+        <button class="tab" data-tab="audit">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          Auditoría
+        </button>
+      </div>
+
+      <!-- ══ TAB: EMPRESA ══ -->
+      <div class="tab-panel active" id="panel-empresa">
+        <div class="card empresa-form-max">
+          <div class="card-header">
+            <span class="card-title">Datos de la empresa</span>
+          </div>
+          <div id="empresaLoading" class="loading-overlay">
+            <div class="spinner spinner-lg"></div>
+            <span>Cargando datos…</span>
+          </div>
+          <form id="empresaForm" novalidate style="display:none;">
+            <div class="form-group">
+              <label class="form-label" for="empNombre">Nombre de la empresa <span class="required">*</span></label>
+              <input type="text" id="empNombre" class="form-input" placeholder="Ej: Minera Los Andes S.A.">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="empRut">RUT</label>
+              <input type="text" id="empRut" class="form-input" placeholder="Ej: 76.123.456-7">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Logo</label>
+              <input type="file" id="empLogo" class="form-input" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="padding:6px;">
+              <div class="form-hint">PNG, JPG o SVG. Se sube al almacenamiento de la empresa.</div>
+              <div class="logo-preview-wrap">
+                <div class="logo-preview placeholder" id="logoPreview">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m3 9 4-4 4 4 4-4 4 4"/><path d="M3 15h18"/></svg>
+                </div>
+                <span id="logoFileName" class="text-sm text-muted"></span>
+              </div>
+            </div>
+            <div style="margin-top:8px;">
+              <button type="button" class="btn btn-primary" id="btnSaveEmpresa" onclick="saveEmpresa()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                Guardar cambios
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ══ TAB: TIPOS DE ACTIVO ══ -->
+      <div class="tab-panel" id="panel-tipos">
+        <div class="d-flex justify-between items-center mb-16">
+          <span class="text-muted text-sm" id="tiposCount"></span>
+          <button class="btn btn-primary" onclick="openTipoModal()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Nuevo Tipo
+          </button>
+        </div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Ícono</th>
+                <th style="width:80px;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tiposBody">
+              <tr><td colspan="3"><div class="loading-overlay"><div class="spinner spinner-lg"></div><span>Cargando…</span></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══ TAB: SEDES ══ -->
+      <div class="tab-panel" id="panel-sedes">
+        <div class="d-flex justify-between items-center mb-16">
+          <span class="text-muted text-sm" id="sedesCount"></span>
+          <button class="btn btn-primary" onclick="openSedeModal()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Nueva Sede
+          </button>
+        </div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Ciudad</th>
+                <th>Dirección</th>
+                <th>Estado</th>
+                <th style="width:100px;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="sedesBody">
+              <tr><td colspan="5"><div class="loading-overlay"><div class="spinner spinner-lg"></div><span>Cargando…</span></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══ TAB: AUDITORÍA ══ -->
+      <div class="tab-panel" id="panel-audit">
+        <div class="filters-bar" style="margin-bottom:16px; flex-wrap:wrap;">
+          <select class="filter-select" id="auditFilterTabla" onchange="loadAudit()">
+            <option value="">Todas las tablas</option>
+            <option value="ordenes_trabajo">Órdenes de Trabajo</option>
+            <option value="activos">Activos</option>
+            <option value="planes">Planes</option>
+            <option value="perfiles">Perfiles</option>
+            <option value="registros_mantenimiento">Registros Mantenimiento</option>
+          </select>
+          <select class="filter-select" id="auditFilterOp" onchange="loadAudit()">
+            <option value="">Todas las operaciones</option>
+            <option value="INSERT">INSERT — creación</option>
+            <option value="UPDATE">UPDATE — edición</option>
+            <option value="DELETE">DELETE — eliminación</option>
+          </select>
+          <select class="filter-select" id="auditFilterPeriodo" onchange="loadAudit()">
+            <option value="7">Últimos 7 días</option>
+            <option value="30" selected>Últimos 30 días</option>
+            <option value="90">Últimos 90 días</option>
+            <option value="365">Último año</option>
+          </select>
+        </div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Fecha y hora</th>
+                <th>Tabla</th>
+                <th>Operación</th>
+                <th>Usuario</th>
+                <th>Campos modificados</th>
+                <th style="width:70px;"></th>
+              </tr>
+            </thead>
+            <tbody id="auditBody">
+              <tr><td colspan="6"><div class="table-empty"><p>Selecciona la pestaña para cargar los registros.</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination" id="auditPagination" style="display:none;">
+          <span class="pagination-info" id="auditPaginationInfo"></span>
+          <div class="pagination-buttons" id="auditPaginationBtns"></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ═══ MODAL: Detalle de auditoría ═══ -->
+  <div class="modal-overlay" id="auditModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 class="modal-title" id="auditModalTitle">Detalle de cambio</h3>
+        <button class="modal-close" onclick="MAINTEN.closeModal('auditModal')">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="auditModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ═══ MODAL: Tipo de Activo ═══ -->
+  <div class="modal-overlay" id="tipoModal">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Nuevo Tipo de Activo</h3>
+        <button class="modal-close" onclick="MAINTEN.closeModal('tipoModal')">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="tipoForm" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="tipoNombre">Nombre <span class="required">*</span></label>
+            <input type="text" id="tipoNombre" class="form-input" placeholder="Ej: Compresor, Bomba, Vehículo…">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="tipoIcono">Ícono <span class="required">*</span></label>
+            <select id="tipoIcono" class="form-select">
+              <option value="">Seleccionar ícono…</option>
+              <option value="droplets">💧 Droplets (fluidos)</option>
+              <option value="zap">⚡ Zap (eléctrico)</option>
+              <option value="wind">🌬️ Wind (ventilación/HVAC)</option>
+              <option value="cpu">💻 CPU (electrónica)</option>
+              <option value="settings">⚙️ Settings (mecánico)</option>
+              <option value="truck">🚛 Truck (vehículo)</option>
+              <option value="thermometer">🌡️ Thermometer (temperatura)</option>
+              <option value="box">📦 Box (general)</option>
+            </select>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="MAINTEN.closeModal('tipoModal')">Cancelar</button>
+        <button class="btn btn-primary" id="btnSaveTipo" onclick="saveTipo()">Crear tipo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ MODAL: Sede ═══ -->
+  <div class="modal-overlay" id="sedeModal">
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="sedeModalTitle">Nueva Sede</h3>
+        <button class="modal-close" onclick="MAINTEN.closeModal('sedeModal')">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="sedeForm" novalidate>
+          <input type="hidden" id="sedeId">
+          <div class="form-group">
+            <label class="form-label" for="sedeNombre">Nombre <span class="required">*</span></label>
+            <input type="text" id="sedeNombre" class="form-input" placeholder="Ej: Planta Norte">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="sedeCiudad">Ciudad</label>
+              <input type="text" id="sedeCiudad" class="form-input" placeholder="Ej: Antofagasta">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="sedeDireccion">Dirección</label>
+              <input type="text" id="sedeDireccion" class="form-input" placeholder="Ej: Av. Industrial 1234">
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="MAINTEN.closeModal('sedeModal')">Cancelar</button>
+        <button class="btn btn-primary" id="btnSaveSede" onclick="saveSede()">Crear sede</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+    window.supabase = { createClient };
+  </script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/utils.js"></script>
+
+  <script>
+    // ── SVG paths para iconos de tipos de activo ──
+    const TIPO_ICON_PATHS = {
+      droplets:    '<path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/>',
+      zap:         '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+      wind:        '<path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/>',
+      cpu:         '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/>',
+      settings:    '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+      truck:       '<rect x="1" y="3" width="15" height="13" rx="1"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
+      thermometer: '<path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>',
+      box:         '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
+    };
+
+    function tipoIconSvg(icono) {
+      const paths = TIPO_ICON_PATHS[icono] || TIPO_ICON_PATHS.box;
+      return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+    }
+
+    // ── Estado ──
+    let empresaData = null;
+    let allTipos    = [];
+    let allSedes    = [];
+    let editingSedeId = null;
+    let auditPage = 1;
+    const AUDIT_PAGE = 25;
+    let auditPerfiles = {};
+
+    // ── Bootstrap ──
+    MAINTEN.initPage({ navId: 'config', roles: ['admin'] }).then(async ({ profile }) => {
+      if (!profile) return;
+      setupTabs();
+      MAINTEN.setupModalClose('tipoModal');
+      MAINTEN.setupModalClose('sedeModal');
+      MAINTEN.setupModalClose('auditModal');
+      setupLogoPreview();
+      await Promise.all([loadEmpresa(), loadTipos(), loadSedes()]);
+    });
+
+    // ════════════════════════════════════════════
+    //  TABS
+    // ════════════════════════════════════════════
+    function setupTabs() {
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+          tab.classList.add('active');
+          document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+          if (tab.dataset.tab === 'audit') loadAudit();
+        });
+      });
+    }
+
+    // ════════════════════════════════════════════
+    //  EMPRESA
+    // ════════════════════════════════════════════
+    async function loadEmpresa() {
+      const sb = MAINTEN.supabase();
+      const profile = MAINTEN.getCurrentProfile();
+      const { data, error } = await sb
+        .from('empresas')
+        .select('id, nombre, rut, logo_url')
+        .eq('id', profile.empresa_id)
+        .maybeSingle();
+
+      document.getElementById('empresaLoading').style.display = 'none';
+      document.getElementById('empresaForm').style.display = '';
+
+      if (error || !data) {
+        MAINTEN.showToast('Error al cargar datos de la empresa', 'error');
+        return;
+      }
+      empresaData = data;
+      document.getElementById('empNombre').value = data.nombre || '';
+      document.getElementById('empRut').value    = data.rut    || '';
+      if (data.logo_url) {
+        showLogoPreview(data.logo_url);
+      }
+    }
+
+    function setupLogoPreview() {
+      document.getElementById('empLogo').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        document.getElementById('logoFileName').textContent = file.name;
+        const reader = new FileReader();
+        reader.onload = (ev) => showLogoPreview(ev.target.result);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function showLogoPreview(src) {
+      const wrap = document.getElementById('logoPreview');
+      wrap.classList.remove('placeholder');
+      wrap.innerHTML = `<img src="${MAINTEN.escapeHtml(src)}" alt="Logo">`;
+    }
+
+    async function saveEmpresa() {
+      const btn    = document.getElementById('btnSaveEmpresa');
+      const nombre = document.getElementById('empNombre').value.trim();
+      const rut    = document.getElementById('empRut').value.trim();
+
+      if (!nombre) { MAINTEN.showToast('El nombre de la empresa es obligatorio', 'error'); return; }
+      if (!empresaData) { MAINTEN.showToast('No se cargaron los datos de la empresa', 'error'); return; }
+
+      btn.disabled    = true;
+      btn.textContent = 'Guardando…';
+
+      try {
+        const sb = MAINTEN.supabase();
+        let logo_url = empresaData.logo_url || null;
+
+        // Subir logo si se seleccionó uno
+        const logoFile = document.getElementById('empLogo').files[0];
+        if (logoFile) {
+          const ext      = logoFile.name.split('.').pop();
+          const fileName = `${empresaData.id}_${Date.now()}.${ext}`;
+          const { error: uploadErr } = await sb.storage
+            .from('logos')
+            .upload(fileName, logoFile, { upsert: true });
+
+          if (uploadErr) throw uploadErr;
+
+          const { data: urlData } = sb.storage.from('logos').getPublicUrl(fileName);
+          logo_url = urlData.publicUrl;
+          document.getElementById('logoFileName').textContent = '';
+          document.getElementById('empLogo').value = '';
+        }
+
+        const { error } = await sb
+          .from('empresas')
+          .update({ nombre, rut: rut || null, logo_url })
+          .eq('id', empresaData.id);
+
+        if (error) throw error;
+        empresaData = { ...empresaData, nombre, rut, logo_url };
+        MAINTEN.showToast('Datos de la empresa actualizados', 'success');
+      } catch (err) {
+        console.error(err);
+        MAINTEN.showToast('Error al guardar: ' + (err.message || 'desconocido'), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Guardar cambios`;
+      }
+    }
+
+    // ════════════════════════════════════════════
+    //  TIPOS DE ACTIVO
+    // ════════════════════════════════════════════
+    async function loadTipos() {
+      const sb      = MAINTEN.supabase();
+      const profile = MAINTEN.getCurrentProfile();
+      const { data, error } = await sb
+        .from('tipos_activo')
+        .select('id, nombre, icono')
+        .eq('empresa_id', profile.empresa_id)
+        .order('nombre');
+
+      if (error) {
+        MAINTEN.showToast('Error al cargar tipos de activo', 'error');
+        return;
+      }
+      allTipos = data || [];
+      renderTipos();
+    }
+
+    function renderTipos() {
+      const tbody = document.getElementById('tiposBody');
+      document.getElementById('tiposCount').textContent =
+        allTipos.length === 1 ? '1 tipo registrado' : `${allTipos.length} tipos registrados`;
+
+      if (allTipos.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3"><div class="table-empty">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+          <p>No hay tipos de activo. Crea el primero.</p>
+        </div></td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = allTipos.map(t => `
+        <tr>
+          <td class="fw-500">${MAINTEN.escapeHtml(t.nombre)}</td>
+          <td>
+            <div class="tipo-icon-cell">
+              ${tipoIconSvg(t.icono)}
+              <span class="text-sm text-muted">${MAINTEN.escapeHtml(t.icono || '—')}</span>
+            </div>
+          </td>
+          <td>
+            <div class="col-actions">
+              <button class="btn btn-ghost btn-icon btn-sm" title="Eliminar" onclick="deleteTipo('${t.id}', '${MAINTEN.escapeHtml(t.nombre)}')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                </svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openTipoModal() {
+      document.getElementById('tipoForm').reset();
+      document.getElementById('btnSaveTipo').disabled  = false;
+      document.getElementById('btnSaveTipo').textContent = 'Crear tipo';
+      MAINTEN.openModal('tipoModal');
+    }
+
+    async function saveTipo() {
+      const btn    = document.getElementById('btnSaveTipo');
+      const nombre = document.getElementById('tipoNombre').value.trim();
+      const icono  = document.getElementById('tipoIcono').value;
+
+      if (!nombre) { MAINTEN.showToast('El nombre es obligatorio', 'error'); return; }
+      if (!icono)  { MAINTEN.showToast('Selecciona un ícono', 'error'); return; }
+
+      // Validar unicidad por empresa
+      const duplicado = allTipos.some(t => t.nombre.toLowerCase() === nombre.toLowerCase());
+      if (duplicado) { MAINTEN.showToast('Ya existe un tipo con ese nombre', 'warning'); return; }
+
+      btn.disabled    = true;
+      btn.textContent = 'Guardando…';
+
+      try {
+        const sb      = MAINTEN.supabase();
+        const profile = MAINTEN.getCurrentProfile();
+        const { error } = await sb
+          .from('tipos_activo')
+          .insert({ empresa_id: profile.empresa_id, nombre, icono });
+
+        if (error) throw error;
+        MAINTEN.showToast('Tipo de activo creado', 'success');
+        MAINTEN.closeModal('tipoModal');
+        await loadTipos();
+      } catch (err) {
+        console.error(err);
+        MAINTEN.showToast('Error al crear: ' + (err.message || 'desconocido'), 'error');
+      } finally {
+        btn.disabled    = false;
+        btn.textContent = 'Crear tipo';
+      }
+    }
+
+    async function deleteTipo(id, nombre) {
+      const ok = await MAINTEN.confirmDialog(
+        `¿Eliminar el tipo "${nombre}"? Esta acción no se puede deshacer.`,
+        'Eliminar tipo de activo'
+      );
+      if (!ok) return;
+
+      try {
+        const sb = MAINTEN.supabase();
+
+        // Verificar que no tenga activos asociados
+        const { count, error: countErr } = await sb
+          .from('activos')
+          .select('id', { count: 'exact', head: true })
+          .eq('tipo_activo_id', id);
+
+        if (countErr) throw countErr;
+        if (count > 0) {
+          MAINTEN.showToast(`No se puede eliminar: ${count} activo(s) usan este tipo`, 'warning');
+          return;
+        }
+
+        const { error } = await sb.from('tipos_activo').delete().eq('id', id);
+        if (error) throw error;
+        MAINTEN.showToast('Tipo eliminado', 'success');
+        await loadTipos();
+      } catch (err) {
+        console.error(err);
+        MAINTEN.showToast('Error al eliminar: ' + (err.message || 'desconocido'), 'error');
+      }
+    }
+
+    // ════════════════════════════════════════════
+    //  SEDES
+    // ════════════════════════════════════════════
+    async function loadSedes() {
+      const sb      = MAINTEN.supabase();
+      const profile = MAINTEN.getCurrentProfile();
+      const { data, error } = await sb
+        .from('sedes')
+        .select('id, nombre, ciudad, direccion, activa')
+        .eq('empresa_id', profile.empresa_id)
+        .order('nombre');
+
+      if (error) {
+        MAINTEN.showToast('Error al cargar sedes', 'error');
+        return;
+      }
+      allSedes = data || [];
+      renderSedes();
+    }
+
+    function renderSedes() {
+      const tbody = document.getElementById('sedesBody');
+      document.getElementById('sedesCount').textContent =
+        allSedes.length === 1 ? '1 sede registrada' : `${allSedes.length} sedes registradas`;
+
+      if (allSedes.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5"><div class="table-empty">
+          <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <p>No hay sedes registradas. Crea la primera.</p>
+        </div></td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = allSedes.map(s => `
+        <tr>
+          <td class="fw-500">${MAINTEN.escapeHtml(s.nombre)}</td>
+          <td>${s.ciudad ? MAINTEN.escapeHtml(s.ciudad) : '<span class="text-muted">—</span>'}</td>
+          <td class="sede-direccion">${s.direccion ? MAINTEN.escapeHtml(s.direccion) : '<span class="text-muted">—</span>'}</td>
+          <td>
+            <span class="badge ${s.activa ? 'badge-activo' : 'badge-inactivo'}">
+              ${s.activa ? 'Activa' : 'Inactiva'}
+            </span>
+          </td>
+          <td>
+            <div class="col-actions">
+              <button class="btn btn-ghost btn-icon btn-sm" title="Editar" onclick="openSedeModal('${s.id}')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              <button class="btn btn-ghost btn-icon btn-sm" title="${s.activa ? 'Desactivar' : 'Activar'}" onclick="toggleSede('${s.id}', ${!s.activa})">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="${s.activa ? 'var(--danger)' : 'var(--success)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  ${s.activa
+                    ? '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>'
+                    : '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>'}
+                </svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openSedeModal(id) {
+      editingSedeId = id || null;
+      document.getElementById('sedeForm').reset();
+      document.getElementById('sedeId').value = '';
+
+      if (editingSedeId) {
+        const s = allSedes.find(x => x.id === id);
+        if (!s) return;
+        document.getElementById('sedeModalTitle').textContent   = 'Editar Sede';
+        document.getElementById('sedeId').value                 = s.id;
+        document.getElementById('sedeNombre').value             = s.nombre    || '';
+        document.getElementById('sedeCiudad').value             = s.ciudad    || '';
+        document.getElementById('sedeDireccion').value          = s.direccion || '';
+        document.getElementById('btnSaveSede').textContent      = 'Guardar cambios';
+      } else {
+        document.getElementById('sedeModalTitle').textContent  = 'Nueva Sede';
+        document.getElementById('btnSaveSede').textContent     = 'Crear sede';
+      }
+
+      document.getElementById('btnSaveSede').disabled = false;
+      MAINTEN.openModal('sedeModal');
+    }
+
+    async function saveSede() {
+      const btn       = document.getElementById('btnSaveSede');
+      const nombre    = document.getElementById('sedeNombre').value.trim();
+      const ciudad    = document.getElementById('sedeCiudad').value.trim();
+      const direccion = document.getElementById('sedeDireccion').value.trim();
+
+      if (!nombre) { MAINTEN.showToast('El nombre de la sede es obligatorio', 'error'); return; }
+
+      btn.disabled    = true;
+      btn.textContent = 'Guardando…';
+
+      try {
+        const sb      = MAINTEN.supabase();
+        const profile = MAINTEN.getCurrentProfile();
+
+        if (editingSedeId) {
+          const { error } = await sb
+            .from('sedes')
+            .update({ nombre, ciudad: ciudad || null, direccion: direccion || null })
+            .eq('id', editingSedeId);
+          if (error) throw error;
+          MAINTEN.showToast('Sede actualizada', 'success');
+        } else {
+          const { error } = await sb
+            .from('sedes')
+            .insert({ empresa_id: profile.empresa_id, nombre, ciudad: ciudad || null, direccion: direccion || null, activa: true });
+          if (error) throw error;
+          MAINTEN.showToast('Sede creada', 'success');
+        }
+
+        MAINTEN.closeModal('sedeModal');
+        await loadSedes();
+      } catch (err) {
+        console.error(err);
+        MAINTEN.showToast('Error al guardar: ' + (err.message || 'desconocido'), 'error');
+      } finally {
+        btn.disabled    = false;
+        btn.textContent = editingSedeId ? 'Guardar cambios' : 'Crear sede';
+      }
+    }
+
+    async function toggleSede(id, activate) {
+      const sede = allSedes.find(s => s.id === id);
+      const ok   = await MAINTEN.confirmDialog(
+        `¿${activate ? 'Activar' : 'Desactivar'} la sede "${sede?.nombre}"?`,
+        `${activate ? 'Activar' : 'Desactivar'} sede`
+      );
+      if (!ok) return;
+
+      try {
+        const sb = MAINTEN.supabase();
+        const { error } = await sb
+          .from('sedes')
+          .update({ activa: activate })
+          .eq('id', id);
+        if (error) throw error;
+        MAINTEN.showToast(`Sede ${activate ? 'activada' : 'desactivada'}`, 'success');
+        await loadSedes();
+      } catch (err) {
+        MAINTEN.showToast('Error: ' + (err.message || 'desconocido'), 'error');
+      }
+    }
+
+    // ════════════════════════════════════════════
+    //  AUDITORÍA
+    // ════════════════════════════════════════════
+    const AUDIT_TABLA_LABEL = {
+      ordenes_trabajo: 'Órdenes de Trabajo',
+      activos: 'Activos',
+      planes: 'Planes',
+      perfiles: 'Perfiles',
+      registros_mantenimiento: 'Registros Mantención',
+    };
+
+    async function loadAudit(page = 1) {
+      auditPage = page;
+      const tabla   = document.getElementById('auditFilterTabla').value;
+      const op      = document.getElementById('auditFilterOp').value;
+      const dias    = parseInt(document.getElementById('auditFilterPeriodo').value);
+      const desde   = new Date();
+      desde.setDate(desde.getDate() - dias);
+
+      const tbody = document.getElementById('auditBody');
+      tbody.innerHTML = `<tr><td colspan="6"><div class="loading-overlay"><div class="spinner spinner-lg"></div><span>Cargando registros…</span></div></td></tr>`;
+
+      try {
+        const sb = MAINTEN.supabase();
+        let q = sb
+          .from('auditoria_cambios')
+          .select('*', { count: 'exact' })
+          .gte('created_at', desde.toISOString())
+          .order('created_at', { ascending: false })
+          .range((page - 1) * AUDIT_PAGE, page * AUDIT_PAGE - 1);
+
+        if (tabla) q = q.eq('tabla', tabla);
+        if (op)    q = q.eq('operacion', op);
+
+        const { data, count, error } = await q;
+        if (error) throw error;
+
+        // Precargar nombres de usuarios
+        const userIds = [...new Set((data || []).map(r => r.usuario_id).filter(Boolean))];
+        if (userIds.length) {
+          const { data: profiles } = await sb
+            .from('perfiles')
+            .select('id, nombre, apellido')
+            .in('id', userIds);
+          (profiles || []).forEach(p => {
+            auditPerfiles[p.id] = (p.nombre + ' ' + (p.apellido || '')).trim();
+          });
+        }
+
+        renderAudit(data || [], count || 0);
+      } catch (err) {
+        console.error(err);
+        const msg = err.message?.includes('does not exist')
+          ? 'Tabla de auditoría no encontrada. Ejecuta el SQL del §9 en Supabase.'
+          : 'Error al cargar auditoría: ' + (err.message || '');
+        tbody.innerHTML = `<tr><td colspan="6"><div class="table-empty"><p>${msg}</p></div></td></tr>`;
+        document.getElementById('auditPagination').style.display = 'none';
+      }
+    }
+
+    function renderAudit(records, total) {
+      const tbody = document.getElementById('auditBody');
+
+      if (!records.length) {
+        tbody.innerHTML = `<tr><td colspan="6"><div class="table-empty">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <p>No hay registros en el período seleccionado</p>
+        </div></td></tr>`;
+        document.getElementById('auditPagination').style.display = 'none';
+        return;
+      }
+
+      tbody.innerHTML = records.map(r => {
+        const usuarioNombre = r.usuario_id ? (auditPerfiles[r.usuario_id] || r.usuario_id.substring(0, 8) + '…') : '—';
+        const tablaLabel    = AUDIT_TABLA_LABEL[r.tabla] || r.tabla;
+        const campos        = Array.isArray(r.campos_modificados) && r.campos_modificados.length
+          ? r.campos_modificados.map(c => `<span class="audit-campo-chip">${MAINTEN.escapeHtml(c)}</span>`).join('')
+          : '<span class="text-muted">—</span>';
+
+        const encodedId = encodeURIComponent(JSON.stringify(r));
+
+        return `<tr>
+          <td style="white-space:nowrap; font-size:12px;">${MAINTEN.formatDateTime(r.created_at)}</td>
+          <td><span class="audit-tabla-badge">${MAINTEN.escapeHtml(tablaLabel)}</span></td>
+          <td><span class="audit-op audit-op-${r.operacion}">${r.operacion}</span></td>
+          <td style="font-size:13px;">${MAINTEN.escapeHtml(usuarioNombre)}</td>
+          <td><div class="audit-campos">${campos}</div></td>
+          <td>
+            <button class="btn btn-ghost btn-icon btn-sm" title="Ver detalle" onclick='openAuditDetail(${JSON.stringify(r)})'>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </td>
+        </tr>`;
+      }).join('');
+
+      // Paginación
+      const pages = Math.ceil(total / AUDIT_PAGE);
+      const pag   = document.getElementById('auditPagination');
+      if (pages <= 1) { pag.style.display = 'none'; return; }
+      pag.style.display = 'flex';
+
+      const start = (auditPage - 1) * AUDIT_PAGE + 1;
+      const end   = Math.min(auditPage * AUDIT_PAGE, total);
+      document.getElementById('auditPaginationInfo').textContent = `${start}–${end} de ${total} registros`;
+
+      let btns = `<button ${auditPage === 1 ? 'disabled' : ''} onclick="loadAudit(${auditPage - 1})">← Anterior</button>`;
+      for (let i = 1; i <= pages; i++) {
+        if (pages > 7 && i > 2 && i < pages - 1 && Math.abs(i - auditPage) > 1) {
+          if (i === 3 || i === pages - 2) btns += `<button disabled>…</button>`;
+          continue;
+        }
+        btns += `<button class="${i === auditPage ? 'active' : ''}" onclick="loadAudit(${i})">${i}</button>`;
+      }
+      btns += `<button ${auditPage === pages ? 'disabled' : ''} onclick="loadAudit(${auditPage + 1})">Siguiente →</button>`;
+      document.getElementById('auditPaginationBtns').innerHTML = btns;
+    }
+
+    function openAuditDetail(r) {
+      const tablaLabel = AUDIT_TABLA_LABEL[r.tabla] || r.tabla;
+      document.getElementById('auditModalTitle').textContent =
+        `${r.operacion} · ${tablaLabel} · ${MAINTEN.formatDateTime(r.created_at)}`;
+
+      const fmtJson = (obj) => {
+        if (!obj) return null;
+        // Omitir campos voluminosos para legibilidad
+        const copy = { ...obj };
+        ['checklist_snapshot','checklist_completado','adjuntos','datos_antes','datos_despues'].forEach(k => {
+          if (copy[k] && JSON.stringify(copy[k]).length > 200) copy[k] = '[…contenido largo omitido…]';
+        });
+        return JSON.stringify(copy, null, 2);
+      };
+
+      const antesStr   = fmtJson(r.datos_antes);
+      const despuesStr = fmtJson(r.datos_despues);
+
+      const bloqueAntes = antesStr
+        ? `<div class="audit-diff-block"><div class="audit-diff-label">Antes</div><pre class="audit-diff-content">${MAINTEN.escapeHtml(antesStr)}</pre></div>`
+        : `<div class="audit-diff-block"><div class="audit-diff-label">Antes</div><div class="audit-diff-empty">Sin datos previos (INSERT)</div></div>`;
+
+      const bloqueDespues = despuesStr
+        ? `<div class="audit-diff-block"><div class="audit-diff-label">Después</div><pre class="audit-diff-content">${MAINTEN.escapeHtml(despuesStr)}</pre></div>`
+        : `<div class="audit-diff-block"><div class="audit-diff-label">Después</div><div class="audit-diff-empty">Registro eliminado (DELETE)</div></div>`;
+
+      const camposHtml = Array.isArray(r.campos_modificados) && r.campos_modificados.length
+        ? `<div style="margin-bottom:12px;"><span style="font-size:12px; color:var(--text-2); margin-right:6px;">Campos modificados:</span>${r.campos_modificados.map(c => `<span class="audit-campo-chip">${MAINTEN.escapeHtml(c)}</span>`).join(' ')}</div>`
+        : '';
+
+      document.getElementById('auditModalBody').innerHTML = `
+        ${camposHtml}
+        <div class="audit-diff-grid">${bloqueAntes}${bloqueDespues}</div>
+      `;
+
+      MAINTEN.openModal('auditModal');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,1334 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAINTEN — Reportes</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .report-controls {
+      display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+      margin-bottom: 24px; padding: 16px 20px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    }
+    .report-controls label { font-size: 13px; font-weight: 500; }
+
+    .report-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 24px;
+    }
+
+    .report-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md); padding: 20px;
+    }
+    .report-card-title { font-size: 14px; font-weight: 600; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+
+    /* Simple bar chart */
+    .bar-chart { display: flex; flex-direction: column; gap: 10px; }
+    .bar-row { display: flex; align-items: center; gap: 10px; }
+    .bar-label { width: 100px; font-size: 12px; text-align: right; color: var(--text-2); flex-shrink: 0; }
+    .bar-track { flex: 1; height: 24px; background: var(--bg); border-radius: var(--radius-sm); overflow: hidden; position: relative; }
+    .bar-fill { height: 100%; border-radius: var(--radius-sm); transition: width 600ms ease; display: flex; align-items: center; padding: 0 8px; font-size: 11px; font-weight: 600; color: #fff; min-width: fit-content; }
+    .bar-value { font-size: 12px; font-weight: 600; width: 50px; text-align: right; flex-shrink: 0; }
+
+    /* Donut chart (CSS) */
+    .donut-container { display: flex; align-items: center; gap: 32px; justify-content: center; }
+    .donut-svg { width: 150px; height: 150px; flex-shrink: 0; }
+    .donut-legend { display: flex; flex-direction: column; gap: 12px; min-width: 160px; }
+    .donut-legend-item { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    .donut-legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+    .donut-legend-label { flex: 1; color: var(--text-1); }
+    .donut-legend-count { font-weight: 700; font-size: 15px; color: var(--text-1); }
+    .donut-legend-pct { font-size: 12px; color: var(--text-2); width: 38px; text-align: right; }
+
+    /* Ranking table */
+    .ranking-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .ranking-table th { text-align: left; padding: 8px 10px; font-size: 11px; color: var(--text-2); text-transform: uppercase; border-bottom: 1px solid var(--border); }
+    .ranking-table td { padding: 10px; border-bottom: 1px solid var(--border-light); }
+    .ranking-num { font-weight: 700; color: var(--primary); font-size: 16px; width: 30px; }
+
+    .full-width { grid-column: 1 / -1; }
+
+    /* Quick report cards */
+    .quick-reports-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 24px; }
+    .quick-report-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px 18px; display: flex; align-items: center; gap: 14px; box-shadow: var(--shadow-md); }
+    .quick-report-icon { width: 44px; height: 44px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .quick-report-icon.blue  { background: var(--info-bg);    color: var(--info); }
+    .quick-report-icon.green { background: var(--success-bg); color: var(--success); }
+    .quick-report-icon.amber { background: var(--warning-bg); color: var(--warning); }
+    .quick-report-icon.red    { background: var(--danger-bg);  color: var(--danger); }
+    .quick-report-icon.purple { background: #f3f0ff; color: #7c3aed; }
+    .quick-report-info { flex: 1; min-width: 0; }
+    .quick-report-info h3 { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+    .quick-report-info p  { font-size: 12px; color: var(--text-2); }
+    .quick-report-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+    /* Custom report form */
+    .custom-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .custom-form-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-light); }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <main class="main-content">
+
+      <div class="page-header">
+        <div>
+          <h1>Reportes e Informes</h1>
+          <p class="subtitle">Analiza el desempeño y cumplimiento de mantenimiento</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-outline" onclick="exportReport()">Exportar CSV</button>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="report-controls">
+        <label>Período:</label>
+        <select class="filter-select" id="filterAnio"></select>
+        <select class="filter-select hidden" id="filterSede"><option value="">Todas las sedes</option></select>
+        <button class="btn btn-primary btn-sm" onclick="loadReportData()">Actualizar</button>
+      </div>
+
+      <!-- Report cards grid -->
+      <div class="report-grid" id="reportGrid">
+        <div class="loading-overlay" style="grid-column:1/-1;"><div class="spinner spinner-lg"></div><span>Generando reportes...</span></div>
+      </div>
+
+      <!-- ── Descargas Rápidas ── -->
+      <div style="margin: 28px 0 14px;">
+        <h2 style="font-size:15px; font-weight:700; color:var(--text-1);">Descargas rápidas</h2>
+        <p style="font-size:12px; color:var(--text-2); margin-top:3px;">Exporta reportes preconfigurados con los datos del período seleccionado</p>
+      </div>
+      <div class="quick-reports-grid">
+        <div class="quick-report-card">
+          <div class="quick-report-icon purple">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <div class="quick-report-info">
+            <h3>Cumplimiento de Proveedores</h3>
+            <p>% de cumplimiento y activos por proveedor</p>
+          </div>
+          <div class="quick-report-actions">
+            <button class="btn btn-outline btn-sm" onclick="quickExcel('proveedores')">↓ Excel</button>
+            <button class="btn btn-danger btn-sm" onclick="quickPDF('proveedores')">↓ PDF</button>
+          </div>
+        </div>
+        <div class="quick-report-card">
+          <div class="quick-report-icon amber">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <div class="quick-report-info">
+            <h3>Mantenimientos Correctivos</h3>
+            <p>Equipos con correctivos, técnico, costos y ranking</p>
+          </div>
+          <div class="quick-report-actions">
+            <button class="btn btn-outline btn-sm" onclick="quickExcel('correctivos')">↓ Excel</button>
+            <button class="btn btn-danger btn-sm" onclick="quickPDF('correctivos')">↓ PDF</button>
+          </div>
+        </div>
+        <div class="quick-report-card">
+          <div class="quick-report-icon green">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1" ry="1"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <div class="quick-report-info">
+            <h3>Órdenes de Trabajo Completadas</h3>
+            <p>OTs completadas por técnico con evolución mensual</p>
+          </div>
+          <div class="quick-report-actions">
+            <button class="btn btn-outline btn-sm" onclick="quickExcel('ot_completadas')">↓ Excel</button>
+            <button class="btn btn-danger btn-sm" onclick="quickPDF('ot_completadas')">↓ PDF</button>
+          </div>
+        </div>
+        <div class="quick-report-card">
+          <div class="quick-report-icon blue">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+          <div class="quick-report-info">
+            <h3>Reporte de Gastos</h3>
+            <p>Desglose por mes, activos más costosos y tipo</p>
+          </div>
+          <div class="quick-report-actions">
+            <button class="btn btn-outline btn-sm" onclick="quickExcel('gastos')">↓ Excel</button>
+            <button class="btn btn-danger btn-sm" onclick="quickPDF('gastos')">↓ PDF</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Historial de Mantenciones Preventivas ── -->
+      <div style="margin: 28px 0 14px;">
+        <h2 style="font-size:15px; font-weight:700; color:var(--text-1);">Historial de Mantenciones Preventivas</h2>
+        <p style="font-size:12px; color:var(--text-2); margin-top:3px;">Última mantención preventiva registrada por activo, con descarga de archivos adjuntos en ZIP organizado por carpetas</p>
+      </div>
+      <div class="report-card" style="margin-bottom:28px;">
+        <div class="report-card-title">
+          <div>
+            <span>Último Preventivo por Activo</span>
+            <span style="font-size:11px; font-weight:400; color:var(--text-2); margin-left:8px;">Muestra siempre el registro más reciente por activo</span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-outline btn-sm" onclick="excelUltimoPreventivo()">↓ Excel</button>
+            <button class="btn btn-primary btn-sm" id="btnZipPreventivo" onclick="descargarZipPreventivo()">↓ Descargar ZIP</button>
+          </div>
+        </div>
+        <div id="tablaUltimoPreventivo" style="overflow-x:auto;">
+          <div style="text-align:center; padding:32px; display:flex; align-items:center; justify-content:center; gap:12px;">
+            <div class="spinner"></div><span style="font-size:13px; color:var(--text-2);">Cargando...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Reporte Personalizado ── -->
+      <div class="report-card" style="margin-bottom:28px;">
+        <div class="report-card-title">Generar Reporte Personalizado</div>
+        <div class="custom-form-grid">
+          <div class="form-group">
+            <label class="form-label">Tipo de Reporte</label>
+            <select class="form-select" id="crTipo">
+              <option value="mantenimientos">Mantenimientos</option>
+              <option value="activos">Inventario de Activos</option>
+              <option value="ordenes">Órdenes de Trabajo</option>
+              <option value="cumplimiento">Cumplimiento por Sede</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Sede</label>
+            <select class="form-select" id="crSede"><option value="">Todas las sedes</option></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Desde</label>
+            <input type="date" class="form-input" id="crDesde">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hasta</label>
+            <input type="date" class="form-input" id="crHasta">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tipo de Activo</label>
+            <select class="form-select" id="crTipoActivo"><option value="">Todos</option></select>
+          </div>
+        </div>
+        <div class="custom-form-actions">
+          <button class="btn btn-outline" onclick="customDownload('excel')">Descargar Excel</button>
+          <button class="btn btn-primary" onclick="customDownload('pdf')">Generar PDF</button>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js" defer></script>
+  <script type="module">
+  import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+  window.supabase = { createClient };
+</script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/utils.js"></script>
+
+  <script>
+    let cumplimientoData = [];
+    let rankingData = [];
+    let registrosData = [];
+    let otData = [];
+    let sedes = [];
+    let tiposActivo = [];
+    let ultimosPreventivoData = [];
+    let currentProfile = null;
+
+    MAINTEN.initPage({ navId: 'reportes', roles: ['admin', 'supervisor'] }).then(async ({ profile }) => {
+      if (!profile) {
+        showGridError('Sesión no válida o sin permisos. Redirigiendo al login...');
+        return;
+      }
+      currentProfile = profile;
+
+      sedes = await MAINTEN.loadSedes();
+
+      // Year selector
+      const anioSel = document.getElementById('filterAnio');
+      const curYear = new Date().getFullYear();
+      for (let y = curYear; y >= curYear - 3; y--) {
+        anioSel.innerHTML += `<option value="${y}" ${y === curYear ? 'selected' : ''}>${y}</option>`;
+      }
+
+      if (MAINTEN.isAdmin() && sedes.length > 1) {
+        const sSel = document.getElementById('filterSede');
+        sSel.classList.remove('hidden');
+        sedes.forEach(s => { sSel.innerHTML += `<option value="${s.id}">${MAINTEN.escapeHtml(s.nombre)}</option>`; });
+      }
+
+      MAINTEN.watchLoadingTimeout('reportGrid', 'reportGrid', 10000);
+      await loadReportData();
+      loadCustomReportSelects();
+      loadUltimoPreventivo();
+    });
+
+    function showGridError(msg) {
+      var el = document.getElementById('reportGrid');
+      var safe = MAINTEN.escapeHtml(msg);
+      el.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:48px 24px">'
+        + '<p style="font-size:15px;font-weight:600;color:var(--danger)">Error al cargar reportes</p>'
+        + '<p style="font-size:13px;color:var(--text-2);margin-top:6px">' + safe + '</p>'
+        + '<button class="btn btn-primary btn-sm" style="margin-top:20px" onclick="loadReportData()">Reintentar</button>'
+        + '</div>';
+    }
+
+    async function loadReportData() {
+      const sb = MAINTEN.supabase();
+      const anio = parseInt(document.getElementById('filterAnio').value);
+      // Admins usan el dropdown; supervisores quedan fijados a su propia sede
+      const sedeFilter = MAINTEN.isAdmin()
+        ? document.getElementById('filterSede').value
+        : (currentProfile?.sede_id || '');
+
+      document.getElementById('reportGrid').innerHTML = '<div class="loading-overlay" style="grid-column:1/-1;"><div class="spinner spinner-lg"></div><span>Generando reportes...</span></div>';
+
+      try {
+        const _timeoutMs = 8000;
+        const _timeoutP = new Promise((_, rej) => setTimeout(() => {
+          const e = new Error('La solicitud tardó demasiado. Verifica tu conexión a internet.');
+          e.isNetworkError = true;
+          rej(e);
+        }, _timeoutMs));
+
+        const [cumpRes, rankRes, regRes, otRes] = await Promise.race([
+          Promise.all([
+            sb.from('v_cumplimiento_sede').select('*'),
+            sb.from('v_ranking_sedes').select('*'),
+            sb.from('registros_mantenimiento').select('tipo, fecha_realizado, duracion_hrs, costo_clp, sede_id, realizado_con_retraso, dias_retraso')
+              .gte('fecha_realizado', `${anio}-01-01`).lte('fecha_realizado', `${anio}-12-31`),
+            sb.from('ordenes_trabajo').select('estado, tipo, prioridad, fecha_vencimiento, completada_con_retraso, dias_retraso, sede_id, periodo_anio')
+              .eq('periodo_anio', anio)
+          ]),
+          _timeoutP
+        ]);
+
+        // Surface any Supabase-level error
+        const failed = [cumpRes, rankRes, regRes, otRes].find(r => r.error);
+        if (failed) throw new Error(failed.error.message);
+
+        cumplimientoData = cumpRes.data || [];
+        rankingData      = rankRes.data || [];
+        registrosData    = regRes.data  || [];
+        otData           = otRes.data   || [];
+
+        if (sedeFilter) {
+          cumplimientoData = cumplimientoData.filter(c => c.sede_id === sedeFilter);
+          rankingData      = rankingData.filter(r => r.sede_id === sedeFilter);
+          registrosData    = registrosData.filter(r => r.sede_id === sedeFilter);
+          otData           = otData.filter(o => o.sede_id === sedeFilter);
+        }
+
+        renderReports(anio, sedeFilter);
+      } catch (err) {
+        console.error('loadReportData error:', err);
+        if (err.isNetworkError || !navigator.onLine) {
+          MAINTEN.showNetworkError(document.getElementById('reportGrid'));
+        } else {
+          showGridError(err.message || 'No se pudo conectar con la base de datos.');
+        }
+      }
+    }
+
+    function renderReports(anio, sedeFilter) {
+      const grid = document.getElementById('reportGrid');
+
+      // Mostrar ranking solo cuando el admin ve todas las sedes
+      const showRanking = MAINTEN.isAdmin() && !sedeFilter;
+      // Subtítulo de sede para supervisor o cuando admin filtra
+      const sedeNombre = sedeFilter && cumplimientoData.length > 0
+        ? ` — ${cumplimientoData[0].sede_nombre}`
+        : (!MAINTEN.isAdmin() && currentProfile?.sede_id && sedes.length > 0)
+          ? ` — ${sedes.find(s => s.id === currentProfile.sede_id)?.nombre || ''}`
+          : '';
+
+      // ── KPI Summary ──
+      const totalReg = registrosData.length;
+      const totalPrev = registrosData.filter(r => r.tipo === 'Preventivo').length;
+      const totalCorr = registrosData.filter(r => r.tipo === 'Correctivo').length;
+      const totalCost = registrosData.reduce((s, r) => s + (Number(r.costo_clp) || 0), 0);
+      const totalHrs = registrosData.reduce((s, r) => s + (Number(r.duracion_hrs) || 0), 0);
+      const avgCumplimiento = cumplimientoData.length > 0
+        ? (cumplimientoData.reduce((s, c) => s + Number(c.pct_cumplimiento), 0) / cumplimientoData.length).toFixed(1)
+        : 0;
+
+      const otTotal = otData.length;
+      const otCompletas = otData.filter(o => o.estado === 'Completada').length;
+      const otVencidas = otData.filter(o => o.estado === 'Vencida').length;
+      const otConRetraso = otData.filter(o => o.completada_con_retraso).length;
+
+      // ── Cumplimiento bar chart by sede ──
+      let cumpChartHTML = '';
+      if (cumplimientoData.length > 0) {
+        cumpChartHTML = `<div class="bar-chart">${cumplimientoData.map(c => {
+          const pct = Number(c.pct_cumplimiento);
+          const color = pct >= 90 ? 'var(--success)' : pct >= 70 ? 'var(--warning)' : 'var(--danger)';
+          return `<div class="bar-row">
+            <span class="bar-label">${MAINTEN.escapeHtml(c.sede_nombre)}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.min(pct, 100)}%; background:${color};">${pct > 15 ? pct + '%' : ''}</div></div>
+            <span class="bar-value" style="color:${color};">${MAINTEN.formatPercent(pct)}</span>
+          </div>`;
+        }).join('')}</div>`;
+      } else {
+        cumpChartHTML = '<p class="text-muted text-sm">Sin datos de cumplimiento</p>';
+      }
+
+      // ── Donut: tipo distribución ──
+      const tipos = [
+        { label: 'Preventivo', count: totalPrev, color: 'var(--info)' },
+        { label: 'Correctivo', count: totalCorr, color: 'var(--warning)' },
+        { label: 'Predictivo', count: registrosData.filter(r => r.tipo === 'Predictivo').length, color: '#8b5cf6' },
+        { label: 'Emergencia', count: registrosData.filter(r => r.tipo === 'Emergencia').length, color: 'var(--danger)' },
+      ].filter(t => t.count > 0);
+
+      let donutHTML = '';
+      if (tipos.length > 0 && totalReg > 0) {
+        let offset = 0;
+        const segments = tipos.map(t => {
+          const pct = (t.count / totalReg) * 100;
+          const seg = `<circle r="15.9" cx="20" cy="20" fill="transparent" stroke="${t.color}" stroke-width="8"
+            stroke-dasharray="${pct} ${100 - pct}" stroke-dashoffset="${-offset}" />`;
+          offset += pct;
+          return seg;
+        });
+
+        donutHTML = `<div class="donut-container">
+          <svg class="donut-svg" viewBox="0 0 40 40">
+            ${segments.join('')}
+            <text x="20" y="18" text-anchor="middle" font-size="7" font-weight="700" fill="#1e3a5f">${totalReg}</text>
+            <text x="20" y="24.5" text-anchor="middle" font-size="3.2" fill="#64748b">registros</text>
+          </svg>
+          <div class="donut-legend">${tipos.map(t => `
+            <div class="donut-legend-item">
+              <span class="donut-legend-dot" style="background:${t.color};"></span>
+              <span class="donut-legend-label">${t.label}</span>
+              <span class="donut-legend-count">${t.count}</span>
+              <span class="donut-legend-pct">${Math.round(t.count/totalReg*100)}%</span>
+            </div>`).join('')}
+          </div>
+        </div>`;
+      } else {
+        donutHTML = '<p class="text-muted text-sm">Sin registros en el período</p>';
+      }
+
+      // ── Ranking table ──
+      let rankHTML = '';
+      if (rankingData.length > 0) {
+        rankHTML = `<table class="ranking-table">
+          <thead><tr><th>#</th><th>Sede</th><th>Cumplimiento</th><th>Operatividad</th><th>MTTR</th><th>Atrasados</th></tr></thead>
+          <tbody>${rankingData.sort((a, b) => a.ranking - b.ranking).map(r => `
+            <tr>
+              <td class="ranking-num">${r.ranking}</td>
+              <td class="fw-500">${MAINTEN.escapeHtml(r.sede_nombre)}</td>
+              <td><span style="color:${MAINTEN.semaphoreColor(r.pct_cumplimiento)}; font-weight:600;">${MAINTEN.formatPercent(r.pct_cumplimiento)}</span></td>
+              <td>${r.pct_operatividad != null ? MAINTEN.formatPercent(r.pct_operatividad) : '—'}</td>
+              <td>${r.mttr_horas != null ? r.mttr_horas + ' hrs' : '—'}</td>
+              <td>${r.activos_atrasados || 0}</td>
+            </tr>`).join('')}
+          </tbody></table>`;
+      } else {
+        rankHTML = '<p class="text-muted text-sm">Sin datos de ranking</p>';
+      }
+
+      // ── Assemble ──
+      grid.innerHTML = `
+        <div class="report-card full-width">
+          <div class="report-card-title">Resumen ${anio}${MAINTEN.escapeHtml(sedeNombre)}</div>
+          <div class="kpi-grid" style="margin-bottom:0;">
+            <div class="kpi-card"><div class="kpi-icon blue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div><div class="kpi-data"><div class="kpi-value">${totalReg}</div><div class="kpi-label">Mantenimientos</div></div></div>
+            <div class="kpi-card"><div class="kpi-icon green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><div class="kpi-data"><div class="kpi-value" style="color:${MAINTEN.semaphoreColor(avgCumplimiento)};">${MAINTEN.formatPercent(avgCumplimiento)}</div><div class="kpi-label">Cumplimiento promedio</div></div></div>
+            <div class="kpi-card"><div class="kpi-icon amber"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><div class="kpi-data"><div class="kpi-value">${otTotal}</div><div class="kpi-label">Órdenes de trabajo</div><div class="kpi-trend">${otCompletas} completadas · ${otVencidas} vencidas</div></div></div>
+            <div class="kpi-card"><div class="kpi-icon primary"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="kpi-data"><div class="kpi-value">${MAINTEN.formatHours(totalHrs)}</div><div class="kpi-label">Horas trabajadas</div></div></div>
+            <div class="kpi-card"><div class="kpi-icon red"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><div class="kpi-data"><div class="kpi-value">${MAINTEN.formatCLP(totalCost)}</div><div class="kpi-label">Costo total</div></div></div>
+          </div>
+        </div>
+
+        ${showRanking ? `<div class="report-card full-width">
+          <div class="report-card-title">Ranking de sedes</div>
+          ${rankHTML}
+        </div>` : ''}
+
+        <div style="grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px;">
+          <div class="report-card">
+            <div class="report-card-title">Distribución por tipo</div>
+            ${donutHTML}
+          </div>
+          <div class="report-card">
+            <div class="report-card-title">Órdenes con retraso</div>
+            <div style="text-align:center; padding:12px 0;">
+              <div style="font-size:36px; font-weight:700; font-family:var(--font-mono); color:${otConRetraso > 0 ? 'var(--danger)' : 'var(--success)'};">${otConRetraso}</div>
+              <div class="text-sm text-muted">de ${otTotal} OTs completadas con retraso</div>
+              ${otTotal > 0 ? `<div class="text-sm" style="margin-top:4px; color:${MAINTEN.semaphoreColor(100 - (otConRetraso/otTotal*100))};">${MAINTEN.formatPercent(100 - (otConRetraso/Math.max(otCompletas,1)*100))} a tiempo</div>` : ''}
+            </div>
+          </div>
+          <div class="report-card">
+            <div class="report-card-title">Ratio Preventivo / Correctivo</div>
+            <div style="text-align:center; padding:12px 0;">
+              <div style="font-size:36px; font-weight:700; font-family:var(--font-mono); color:var(--primary);">
+                ${totalCorr > 0 ? (totalPrev / totalCorr).toFixed(1) : totalPrev > 0 ? '∞' : '—'}
+              </div>
+              <div class="text-sm text-muted">${totalPrev} preventivos : ${totalCorr} correctivos</div>
+              <div class="text-xs text-muted" style="margin-top:4px;">Meta: ratio ≥ 3:1</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function exportReport() {
+      const anio = document.getElementById('filterAnio').value;
+      const rows = [['Sede', 'Cumplimiento %', 'Activos', 'Esperadas', 'Realizadas', 'Atrasados', 'Al día']];
+      cumplimientoData.forEach(c => {
+        rows.push([c.sede_nombre, c.pct_cumplimiento, c.total_activos, c.total_esperadas, c.total_realizadas, c.activos_atrasados, c.activos_al_dia]);
+      });
+      MAINTEN.downloadCSV(rows, `reporte_cumplimiento_${anio}.csv`);
+      MAINTEN.showToast('Reporte exportado', 'success');
+    }
+
+    async function loadCustomReportSelects() {
+      tiposActivo = await MAINTEN.loadTiposActivo();
+      const taSel = document.getElementById('crTipoActivo');
+      tiposActivo.forEach(t => { taSel.innerHTML += `<option value="${t.id}">${MAINTEN.escapeHtml(t.nombre)}</option>`; });
+
+      const sedeSel = document.getElementById('crSede');
+      sedes.forEach(s => { sedeSel.innerHTML += `<option value="${s.id}">${MAINTEN.escapeHtml(s.nombre)}</option>`; });
+
+      const y = new Date().getFullYear();
+      document.getElementById('crDesde').value = `${y}-01-01`;
+      document.getElementById('crHasta').value = `${y}-12-31`;
+    }
+
+    // ── Quick downloads ──
+    async function quickExcel(tipo) {
+      switch (tipo) {
+        case 'proveedores':    await quickProveedoresExcel();   break;
+        case 'correctivos':    await quickCorrectivosExcel();   break;
+        case 'ot_completadas': await quickOtCompletadasExcel(); break;
+        case 'gastos':         await quickGastosExcel();        break;
+      }
+    }
+
+    async function quickProveedoresExcel() {
+      const anio = document.getElementById('filterAnio').value;
+      try {
+        const [activosRes, registrosRes] = await Promise.all([
+          MAINTEN.supabase().from('activos').select('codigo, proveedor'),
+          MAINTEN.supabase()
+            .from('registros_mantenimiento')
+            .select('tipo, costo_clp, duracion_hrs, activo:activos(codigo, proveedor)')
+            .gte('fecha_realizado', `${anio}-01-01`).lte('fecha_realizado', `${anio}-12-31`)
+        ]);
+        if (activosRes.error) throw activosRes.error;
+        if (registrosRes.error) throw registrosRes.error;
+
+        // Sembrar desde TODOS los activos para que cada proveedor aparezca aunque no tenga registros
+        const grupos = {};
+        (activosRes.data || []).forEach(a => {
+          const prov = a.proveedor || 'Sin proveedor';
+          if (!grupos[prov]) grupos[prov] = { nombre: prov, total: 0, completados: 0, costo: 0, horas: 0, activos: new Set() };
+          if (a.codigo) grupos[prov].activos.add(a.codigo);
+        });
+
+        // Encimar los registros de mantenimiento del período
+        (registrosRes.data || []).forEach(r => {
+          const prov = r.activo?.proveedor || 'Sin proveedor';
+          if (!grupos[prov]) grupos[prov] = { nombre: prov, total: 0, completados: 0, costo: 0, horas: 0, activos: new Set() };
+          grupos[prov].total++;
+          if (r.tipo !== 'Pendiente') grupos[prov].completados++;
+          grupos[prov].costo += Number(r.costo_clp) || 0;
+          grupos[prov].horas += Number(r.duracion_hrs) || 0;
+          if (r.activo?.codigo) grupos[prov].activos.add(r.activo.codigo);
+        });
+
+        const rows = [['Proveedor', 'Planificados', 'Completados', '% Cumplimiento', 'Horas', 'Costo Total (CLP)', 'N° Activos']];
+        Object.values(grupos).sort((a, b) => b.completados - a.completados).forEach(g => {
+          rows.push([g.nombre, g.total, g.completados, g.total > 0 ? ((g.completados / g.total) * 100).toFixed(1) + '%' : 'Sin registros', g.horas.toFixed(1), g.costo, g.activos.size]);
+        });
+        MAINTEN.downloadCSV(rows, `cumplimiento_proveedores_${anio}.csv`);
+        MAINTEN.showToast('Reporte descargado', 'success');
+      } catch (err) { console.error(err); MAINTEN.showToast('Error al generar reporte', 'error'); }
+    }
+
+    async function quickCorrectivosExcel() {
+      const anio = document.getElementById('filterAnio').value;
+      try {
+        const { data, error } = await MAINTEN.supabase()
+          .from('registros_mantenimiento')
+          .select('fecha_realizado, descripcion_trabajo, costo_clp, duracion_hrs, activo:activos(codigo, nombre, area), tecnico:perfiles(nombre, apellido)')
+          .eq('tipo', 'Correctivo')
+          .gte('fecha_realizado', `${anio}-01-01`).lte('fecha_realizado', `${anio}-12-31`)
+          .order('fecha_realizado', { ascending: false });
+        if (error) throw error;
+        const rows = [['Fecha', 'Activo (Código)', 'Activo (Nombre)', 'Área', 'Técnico', 'Descripción', 'Duración (hrs)', 'Costo (CLP)']];
+        (data || []).forEach(r => rows.push([
+          r.fecha_realizado, r.activo?.codigo || '—', r.activo?.nombre || '—', r.activo?.area || '—',
+          r.tecnico ? `${r.tecnico.nombre || ''} ${r.tecnico.apellido || ''}`.trim() : '—',
+          r.descripcion_trabajo || '—', r.duracion_hrs || 0, r.costo_clp || 0
+        ]));
+        MAINTEN.downloadCSV(rows, `correctivos_${anio}.csv`);
+        MAINTEN.showToast('Reporte descargado', 'success');
+      } catch (err) { console.error(err); MAINTEN.showToast('Error al generar reporte', 'error'); }
+    }
+
+    async function quickOtCompletadasExcel() {
+      const anio = document.getElementById('filterAnio').value;
+      try {
+        const { data, error } = await MAINTEN.supabase()
+          .from('ordenes_trabajo')
+          .select('fecha_programada, fecha_completada, tipo, prioridad, dias_retraso, completada_con_retraso, activo:activos(codigo, nombre), sede:sedes(nombre)')
+          .eq('estado', 'Completada').eq('periodo_anio', anio)
+          .order('fecha_completada', { ascending: false });
+        if (error) throw error;
+        const rows = [['Activo', 'Tipo', 'Prioridad', 'Sede', 'Fecha Programada', 'Fecha Completada', 'Con Retraso', 'Días Retraso']];
+        (data || []).forEach(o => rows.push([
+          o.activo?.nombre || '—', o.tipo, o.prioridad, o.sede?.nombre || '—',
+          o.fecha_programada, o.fecha_completada || '—',
+          o.completada_con_retraso ? 'Sí' : 'No', o.dias_retraso || 0
+        ]));
+        MAINTEN.downloadCSV(rows, `ot_completadas_${anio}.csv`);
+        MAINTEN.showToast('Reporte descargado', 'success');
+      } catch (err) { console.error(err); MAINTEN.showToast('Error al generar reporte', 'error'); }
+    }
+
+    async function quickGastosExcel() {
+      const anio = document.getElementById('filterAnio').value;
+      try {
+        const { data, error } = await MAINTEN.supabase()
+          .from('registros_mantenimiento')
+          .select('fecha_realizado, tipo, costo_clp, activo:activos(nombre, tipo_activo:tipos_activo(nombre))')
+          .gte('fecha_realizado', `${anio}-01-01`).lte('fecha_realizado', `${anio}-12-31`)
+          .gt('costo_clp', 0).order('costo_clp', { ascending: false });
+        if (error) throw error;
+        const rows = [['Mes', 'Activo', 'Tipo Activo', 'Tipo Mantención', 'Costo (CLP)']];
+        (data || []).forEach(r => rows.push([
+          r.fecha_realizado ? r.fecha_realizado.substring(0, 7) : '—',
+          r.activo?.nombre || '—', r.activo?.tipo_activo?.nombre || '—', r.tipo, r.costo_clp || 0
+        ]));
+        MAINTEN.downloadCSV(rows, `gastos_${anio}.csv`);
+        MAINTEN.showToast('Reporte descargado', 'success');
+      } catch (err) { console.error(err); MAINTEN.showToast('Error al generar reporte', 'error'); }
+    }
+
+    async function quickActivosExcel() {
+      const { data } = await MAINTEN.supabase().from('activos')
+        .select('codigo, nombre, estado, criticidad, area, numero_serie, tipo_activo:tipos_activo(nombre), sede:sedes(nombre)')
+        .order('codigo');
+      const rows = [['Código', 'Nombre', 'Estado', 'Criticidad', 'Tipo', 'Sede', 'Área', 'N° Serie']];
+      (data || []).forEach(a => rows.push([a.codigo, a.nombre, a.estado, a.criticidad || '—', a.tipo_activo?.nombre || '—', a.sede?.nombre || '—', a.area || '—', a.numero_serie || '—']));
+      MAINTEN.downloadCSV(rows, 'inventario_activos.csv');
+      MAINTEN.showToast('Inventario descargado', 'success');
+    }
+
+    function quickPDF(tipo) {
+      switch (tipo) {
+        case 'proveedores':    quickProveedoresPDF();   break;
+        case 'correctivos':    quickCorrectivosPDF();   break;
+        case 'ot_completadas': quickOtCompletadasPDF(); break;
+        case 'gastos':         quickGastosPDF();        break;
+      }
+    }
+
+    async function quickProveedoresPDF() {
+      const anio = document.getElementById('filterAnio').value;
+      try {
+        const [activosRes, registrosRes] = await Promise.all([
+          MAINTEN.supabase().from('activos').select('codigo, proveedor'),
+          MAINTEN.supabase()
+            .from('registros_mantenimiento')
+            .select('tipo, costo_clp, duracion_hrs, activo:activos(codigo, proveedor)')
+            .gte('fecha_realizado', `${anio}-01-01`).lte('fecha_realizado', `${anio}-12-31`)
+        ]);
+        if (activosRes.error) throw activosRes.error;
+        if (registrosRes.error) throw registrosRes.error;
+
+        // Sembrar desde TODOS los activos para que cada proveedor aparezca aunque no tenga registros
+        const grupos = {};
+        (activosRes.data || []).forEach(a => {
+          const prov = a.proveedor || 'Sin proveedor';
+          if (!grupos[prov]) grupos[prov] = { nombre: prov, total: 0, completados: 0, costo: 0, horas: 0, activos: new Set() };
+          if (a.codigo) grupos[prov].activos.add(a.codigo);
+        });
+
+        // Encimar los registros de mantenimiento del período
+        (registrosRes.data || []).forEach(r => {
+          const prov = r.activo?.proveedor || 'Sin proveedor';
+          if (!grupos[prov]) grupos[prov] = { nombre: prov, total: 0, completados: 0, costo: 0, horas: 0, activos: new Set() };
+          grupos[prov].total++;
+          if (r.tipo !== 'Pendiente') grupos[prov].completados++;
+          grupos[prov].costo  += Number(r.costo_clp)   || 0;
+          grupos[prov].horas  += Number(r.duracion_hrs) || 0;
+          if (r.activo?.codigo) grupos[prov].activos.add(r.activo.codigo);
+        });
+
+        const sorted     = Object.values(grupos).sort((a, b) => b.completados - a.completados);
+        const totalMant  = sorted.reduce((s, g) => s + g.total, 0);
+        const totalComp  = sorted.reduce((s, g) => s + g.completados, 0);
+        const avgPct     = totalMant > 0 ? ((totalComp / totalMant) * 100).toFixed(1) : '0.0';
+        const totalCosto = sorted.reduce((s, g) => s + g.costo, 0);
+
+        const barsHtml = sorted.map(g => {
+          const pct   = g.total > 0 ? (g.completados / g.total) * 100 : 0;
+          const doneW = Math.round(pct);
+          const color = g.total === 0 ? '#94a3b8' : pct >= 90 ? '#22c55e' : pct >= 70 ? '#f59e0b' : '#ef4444';
+          return `<div class="bar-row">
+            <span class="bar-label">${MAINTEN.escapeHtml(g.nombre)}</span>
+            <div style="flex:1;">
+              <div style="height:9px;background:#94a3b8;border-radius:3px;margin-bottom:2px;"></div>
+              <div style="height:9px;background:#e2e8f0;border-radius:3px;overflow:hidden;">
+                <div style="width:${doneW}%;height:100%;background:${color};border-radius:3px;"></div>
+              </div>
+            </div>
+            <span class="bar-val" style="color:${color};">${g.total === 0 ? 'Sin reg.' : pct.toFixed(1) + '%'}</span>
+          </div>`;
+        }).join('');
+
+        const tableRows = sorted.map(g => {
+          const pct    = g.total > 0 ? ((g.completados / g.total) * 100).toFixed(1) : null;
+          const bc     = pct === null ? 'badge-amber' : pct >= 90 ? 'badge-green' : pct >= 70 ? 'badge-amber' : 'badge-red';
+          const pctTxt = pct === null ? 'Sin registros' : pct + '%';
+          return `<tr><td>${MAINTEN.escapeHtml(g.nombre)}</td><td style="text-align:center;">${g.total}</td><td style="text-align:center;">${g.completados}</td><td><span class="badge ${bc}">${pctTxt}</span></td><td>${g.horas.toFixed(1)} hrs</td><td>${MAINTEN.formatCLP(g.costo)}</td><td style="text-align:center;">${g.activos.size}</td></tr>`;
+        }).join('');
+
+        openPrintWindow(`Cumplimiento de Proveedores ${anio}`, `
+          <div class="kpis">
+            <div class="kpi"><div class="val">${sorted.length}</div><div class="lbl">Proveedores</div></div>
+            <div class="kpi"><div class="val">${totalMant}</div><div class="lbl">Mantenimientos</div></div>
+            <div class="kpi"><div class="val" style="color:${avgPct>=90?'#22c55e':avgPct>=70?'#f59e0b':'#ef4444'};">${avgPct}%</div><div class="lbl">Cumplimiento promedio</div></div>
+            <div class="kpi"><div class="val">${MAINTEN.formatCLP(totalCosto)}</div><div class="lbl">Costo total</div></div>
+          </div>
+          <div class="section">
+            <h2>Planificado vs Completado por Proveedor</h2>
+            <div style="display:flex;gap:16px;margin-bottom:10px;font-size:10px;color:#64748b;">
+              <span style="display:flex;align-items:center;gap:4px;"><span style="width:14px;height:8px;background:#94a3b8;border-radius:2px;display:inline-block;"></span>Planificado</span>
+              <span style="display:flex;align-items:center;gap:4px;"><span style="width:14px;height:8px;background:#22c55e;border-radius:2px;display:inline-block;"></span>Completado</span>
+            </div>
+            <div class="bar-chart">${barsHtml}</div>
+          </div>
+          <div class="section">
+            <h2>Detalle por proveedor</h2>
+            <table><thead><tr><th>Proveedor</th><th>Planificados</th><th>Completados</th><th>% Cumplimiento</th><th>Horas</th><th>Costo</th><th>N° Activos</th></tr></thead><tbody>${tableRows}</tbody></table>
+          </div>`);
+      } catch (err) { console.error(err); MAINTEN.showToast('Error al generar reporte', 'error'); }
+    }
+
+    async function quickCorrectivosPDF() {
+      const anio = document.getElementById('filterAnio').value;
+      try {
+        const { data, error } = await MAINTEN.supabase()
+          .from('registros_mantenimiento')
+          .select('fecha_realizado, descripcion_trabajo, costo_clp, duracion_hrs, activo:activos(codigo, nombre, area), tecnico:perfiles(nombre, apellido)')
+          .eq('tipo', 'Correctivo')
+          .gte('fecha_realizado', `${anio}-01-01`).lte('fecha_realizado', `${anio}-12-31`)
+          .order('costo_clp', { ascending: false });
+        if (error) throw error;
+
+        const rankMap = {};
+        (data || []).forEach(r => {
+          const key = r.activo?.codigo || 'SIN';
+          if (!rankMap[key]) rankMap[key] = { codigo: key, nombre: r.activo?.nombre || '—', count: 0, costo: 0 };
+          rankMap[key].count++;
+          rankMap[key].costo += Number(r.costo_clp) || 0;
+        });
+        const ranking  = Object.values(rankMap).sort((a, b) => b.count - a.count);
+        const maxCount = Math.max(...ranking.map(r => r.count), 1);
+
+        const barsHtml = ranking.map(r => {
+          const w = Math.round((r.count / maxCount) * 100);
+          return `<div class="bar-row">
+            <span class="bar-label">${MAINTEN.escapeHtml(r.codigo)} — ${MAINTEN.escapeHtml(r.nombre)}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:#f59e0b;">${r.count}</div></div>
+            <span class="bar-val">${r.count}</span>
+          </div>`;
+        }).join('');
+
+        const tableRows = (data || []).map(r => `<tr>
+          <td>${r.fecha_realizado || '—'}</td>
+          <td>${MAINTEN.escapeHtml(r.activo?.codigo || '—')}</td>
+          <td>${MAINTEN.escapeHtml(r.activo?.nombre || '—')}</td>
+          <td>${MAINTEN.escapeHtml(r.activo?.area || '—')}</td>
+          <td>${r.tecnico ? MAINTEN.escapeHtml(`${r.tecnico.nombre||''} ${r.tecnico.apellido||''}`.trim()) : '—'}</td>
+          <td>${r.duracion_hrs || 0} hrs</td>
+          <td>${r.costo_clp ? MAINTEN.formatCLP(r.costo_clp) : '—'}</td>
+        </tr>`).join('');
+
+        const totalCorr  = data?.length || 0;
+        const totalCosto = (data || []).reduce((s, r) => s + (Number(r.costo_clp) || 0), 0);
+        const totalHrs   = (data || []).reduce((s, r) => s + (Number(r.duracion_hrs) || 0), 0);
+
+        openPrintWindow(`Mantenimientos Correctivos ${anio}`, `
+          <div class="kpis">
+            <div class="kpi"><div class="val" style="color:#ef4444;">${totalCorr}</div><div class="lbl">Correctivos</div></div>
+            <div class="kpi"><div class="val">${ranking.length}</div><div class="lbl">Activos afectados</div></div>
+            <div class="kpi"><div class="val">${totalHrs.toFixed(1)} hrs</div><div class="lbl">Horas de intervención</div></div>
+            <div class="kpi"><div class="val">${MAINTEN.formatCLP(totalCosto)}</div><div class="lbl">Costo total</div></div>
+          </div>
+          <div class="section">
+            <h2>Ranking — equipos con más correctivos</h2>
+            <div class="bar-chart">${barsHtml}</div>
+          </div>
+          <div class="section">
+            <h2>Detalle de intervenciones</h2>
+            <table><thead><tr><th>Fecha</th><th>Código</th><th>Activo</th><th>Área</th><th>Técnico</th><th>Duración</th><th>Costo</th></tr></thead><tbody>${tableRows}</tbody></table>
+          </div>`);
+      } catch (err) { console.error(err); MAINTEN.showToast('Error al generar reporte', 'error'); }
+    }
+
+    async function quickOtCompletadasPDF() {
+      const anio = document.getElementById('filterAnio').value;
+      try {
+        const { data, error } = await MAINTEN.supabase()
+          .from('ordenes_trabajo')
+          .select('fecha_programada, fecha_completada, tipo, prioridad, titulo, completada_con_retraso, periodo_mes, activo:activos(codigo, nombre), sede:sedes(nombre)')
+          .eq('estado', 'Completada').eq('periodo_anio', anio)
+          .order('fecha_completada', { ascending: false });
+        if (error) throw error;
+
+        const MESES_ES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+        const porMes = {};
+        for (let m = 1; m <= 12; m++) porMes[m] = 0;
+        (data || []).forEach(o => {
+          const m = o.periodo_mes || (o.fecha_completada ? new Date(o.fecha_completada).getMonth() + 1 : null);
+          if (m && porMes[m] !== undefined) porMes[m]++;
+        });
+        const maxMes = Math.max(...Object.values(porMes), 1);
+        const trendBars = Object.entries(porMes).map(([m, count]) => {
+          const h = Math.round((count / maxMes) * 80);
+          return `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;">
+            <div style="font-size:10px;font-weight:600;color:#1e3a5f;">${count || ''}</div>
+            <div style="width:100%;background:#e2e8f0;border-radius:4px;height:80px;display:flex;align-items:flex-end;">
+              <div style="width:100%;height:${h}px;background:#22c55e;border-radius:4px 4px 0 0;min-height:${count>0?4:0}px;"></div>
+            </div>
+            <div style="font-size:10px;color:#64748b;">${MESES_ES[parseInt(m)-1]}</div>
+          </div>`;
+        }).join('');
+
+        const tableRows = (data || []).map(o => `<tr>
+          <td>${MAINTEN.escapeHtml(o.activo?.codigo || '—')}</td>
+          <td>${MAINTEN.escapeHtml(o.activo?.nombre || '—')}</td>
+          <td>${MAINTEN.escapeHtml(o.tipo || '—')}</td>
+          <td>${MAINTEN.escapeHtml(o.prioridad || '—')}</td>
+          <td>${MAINTEN.escapeHtml(o.sede?.nombre || '—')}</td>
+          <td>${o.fecha_programada || '—'}</td>
+          <td>${o.fecha_completada ? String(o.fecha_completada).substring(0,10) : '—'}</td>
+          <td>${o.completada_con_retraso ? '<span class="badge badge-red">Sí</span>' : '<span class="badge badge-green">No</span>'}</td>
+        </tr>`).join('');
+
+        const total      = data?.length || 0;
+        const conRetraso = (data || []).filter(o => o.completada_con_retraso).length;
+        const aTiempo    = total - conRetraso;
+        const pctT       = total > 0 ? ((aTiempo / total) * 100).toFixed(1) : '0.0';
+
+        openPrintWindow(`OTs Completadas ${anio}`, `
+          <div class="kpis">
+            <div class="kpi"><div class="val" style="color:#22c55e;">${total}</div><div class="lbl">OTs completadas</div></div>
+            <div class="kpi"><div class="val" style="color:#22c55e;">${aTiempo}</div><div class="lbl">A tiempo</div></div>
+            <div class="kpi"><div class="val" style="color:#ef4444;">${conRetraso}</div><div class="lbl">Con retraso</div></div>
+            <div class="kpi"><div class="val" style="color:${pctT>=90?'#22c55e':pctT>=70?'#f59e0b':'#ef4444'};">${pctT}%</div><div class="lbl">% a tiempo</div></div>
+          </div>
+          <div class="section">
+            <h2>Evolución mensual — OTs completadas</h2>
+            <div style="display:flex;gap:6px;align-items:flex-end;height:110px;padding:0 8px;">${trendBars}</div>
+          </div>
+          <div class="section">
+            <h2>Detalle de OTs completadas</h2>
+            <table><thead><tr><th>Código</th><th>Activo</th><th>Tipo</th><th>Prioridad</th><th>Sede</th><th>F. Programada</th><th>F. Completada</th><th>Retraso</th></tr></thead><tbody>${tableRows}</tbody></table>
+          </div>`);
+      } catch (err) { console.error(err); MAINTEN.showToast('Error al generar reporte', 'error'); }
+    }
+
+    async function quickGastosPDF() {
+      const anio = document.getElementById('filterAnio').value;
+      try {
+        const { data, error } = await MAINTEN.supabase()
+          .from('registros_mantenimiento')
+          .select('fecha_realizado, tipo, costo_clp, activo:activos(nombre, tipo_activo:tipos_activo(nombre))')
+          .gte('fecha_realizado', `${anio}-01-01`).lte('fecha_realizado', `${anio}-12-31`)
+          .gt('costo_clp', 0).order('costo_clp', { ascending: false });
+        if (error) throw error;
+
+        const MESES_ES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+        const gastoPorMes = {};
+        for (let m = 0; m < 12; m++) gastoPorMes[m] = 0;
+        (data || []).forEach(r => {
+          if (r.fecha_realizado) gastoPorMes[new Date(r.fecha_realizado + 'T00:00:00').getMonth()] += Number(r.costo_clp) || 0;
+        });
+        const maxMes = Math.max(...Object.values(gastoPorMes), 1);
+        const monthBars = Object.entries(gastoPorMes).map(([m, costo]) => {
+          const h = Math.round((costo / maxMes) * 80);
+          return `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;">
+            <div style="font-size:9px;font-weight:600;color:#1e3a5f;text-align:center;">${costo > 0 ? MAINTEN.formatCLP(costo) : ''}</div>
+            <div style="width:100%;background:#e2e8f0;border-radius:4px;height:80px;display:flex;align-items:flex-end;">
+              <div style="width:100%;height:${h}px;background:#3b82f6;border-radius:4px 4px 0 0;min-height:${costo>0?4:0}px;"></div>
+            </div>
+            <div style="font-size:10px;color:#64748b;">${MESES_ES[parseInt(m)]}</div>
+          </div>`;
+        }).join('');
+
+        const activoMap = {};
+        (data || []).forEach(r => { const n = r.activo?.nombre || '—'; activoMap[n] = (activoMap[n] || 0) + (Number(r.costo_clp) || 0); });
+        const topActivos = Object.entries(activoMap).sort((a,b) => b[1]-a[1]).slice(0,8);
+        const maxAct     = Math.max(...topActivos.map(a => a[1]), 1);
+        const activoBars = topActivos.map(([nombre, costo]) => {
+          const w = Math.round((costo / maxAct) * 100);
+          return `<div class="bar-row"><span class="bar-label">${MAINTEN.escapeHtml(nombre)}</span><div class="bar-track"><div class="bar-fill" style="width:${w}%;background:#3b82f6;"></div></div><span class="bar-val">${MAINTEN.formatCLP(costo)}</span></div>`;
+        }).join('');
+
+        const tipoMap  = {};
+        (data || []).forEach(r => { const t = r.activo?.tipo_activo?.nombre || 'Sin tipo'; tipoMap[t] = (tipoMap[t] || 0) + (Number(r.costo_clp) || 0); });
+        const topTipos = Object.entries(tipoMap).sort((a,b) => b[1]-a[1]);
+        const totalGasto = topTipos.reduce((s,[,v]) => s+v, 0);
+        const maxTipo  = Math.max(...topTipos.map(t => t[1]), 1);
+        const COLORS   = ['#3b82f6','#22c55e','#f59e0b','#ef4444','#8b5cf6','#06b6d4'];
+        const tipoBars = topTipos.map(([tipo, costo], i) => {
+          const w   = Math.round((costo / maxTipo) * 100);
+          const pct = totalGasto > 0 ? ((costo / totalGasto) * 100).toFixed(1) : 0;
+          return `<div class="bar-row"><span class="bar-label">${MAINTEN.escapeHtml(tipo)}</span><div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${COLORS[i%COLORS.length]};">${pct > 10 ? pct+'%' : ''}</div></div><span class="bar-val">${pct}%</span></div>`;
+        }).join('');
+
+        const tableRows = (data || []).slice(0,20).map(r => `<tr>
+          <td>${r.fecha_realizado ? r.fecha_realizado.substring(0,7) : '—'}</td>
+          <td>${MAINTEN.escapeHtml(r.activo?.nombre || '—')}</td>
+          <td>${MAINTEN.escapeHtml(r.activo?.tipo_activo?.nombre || '—')}</td>
+          <td>${MAINTEN.escapeHtml(r.tipo || '—')}</td>
+          <td style="font-weight:600;">${MAINTEN.formatCLP(r.costo_clp)}</td>
+        </tr>`).join('');
+
+        openPrintWindow(`Reporte de Gastos ${anio}`, `
+          <div class="kpis">
+            <div class="kpi"><div class="val">${MAINTEN.formatCLP(totalGasto)}</div><div class="lbl">Gasto total</div></div>
+            <div class="kpi"><div class="val">${data?.length || 0}</div><div class="lbl">Registros con costo</div></div>
+            <div class="kpi"><div class="val">${Object.keys(activoMap).length}</div><div class="lbl">Activos con gasto</div></div>
+            <div class="kpi"><div class="val">${topActivos.length > 0 ? MAINTEN.formatCLP(topActivos[0][1]) : '—'}</div><div class="lbl">Mayor gasto (activo)</div></div>
+          </div>
+          <div class="section">
+            <h2>Desglose de gastos por mes</h2>
+            <div style="display:flex;gap:4px;align-items:flex-end;height:110px;padding:0 8px;">${monthBars}</div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:28px;">
+            <div><h2 style="margin-bottom:12px;">Activos con mayor inversión</h2><div class="bar-chart">${activoBars}</div></div>
+            <div><h2 style="margin-bottom:12px;">Distribución por tipo de activo</h2><div class="bar-chart">${tipoBars}</div></div>
+          </div>
+          <div class="section">
+            <h2>Top 20 mantenimientos más costosos</h2>
+            <table><thead><tr><th>Mes</th><th>Activo</th><th>Tipo Activo</th><th>Tipo Mantención</th><th>Costo</th></tr></thead><tbody>${tableRows}</tbody></table>
+          </div>`);
+      } catch (err) { console.error(err); MAINTEN.showToast('Error al generar reporte', 'error'); }
+    }
+
+    async function quickActivosPDF() {
+      const { data } = await MAINTEN.supabase().from('activos')
+        .select('codigo, nombre, estado, criticidad, tipo_activo:tipos_activo(nombre), sede:sedes(nombre)')
+        .order('codigo');
+      printReport('Inventario de Activos',
+        ['Código', 'Nombre', 'Estado', 'Criticidad', 'Tipo', 'Sede'],
+        (data || []).map(a => [a.codigo, a.nombre, a.estado, a.criticidad || '—', a.tipo_activo?.nombre || '—', a.sede?.nombre || '—']));
+    }
+
+    // ── Custom report ──
+    async function customDownload(format) {
+      const tipo       = document.getElementById('crTipo').value;
+      const desde      = document.getElementById('crDesde').value;
+      const hasta      = document.getElementById('crHasta').value;
+      const sedeId     = document.getElementById('crSede').value;
+      const tipoActId  = document.getElementById('crTipoActivo').value;
+      const sb = MAINTEN.supabase();
+      let headers = [], rows = [], title = '', filename = '';
+
+      try {
+        if (tipo === 'mantenimientos') {
+          let q = sb.from('registros_mantenimiento')
+            .select('fecha_realizado, tipo, duracion_hrs, costo_clp, realizado_con_retraso, dias_retraso, activo:activos(codigo, nombre, tipo_activo_id), sede:sedes(nombre)');
+          if (desde) q = q.gte('fecha_realizado', desde);
+          if (hasta) q = q.lte('fecha_realizado', hasta);
+          if (sedeId) q = q.eq('sede_id', sedeId);
+          let { data } = await q.order('fecha_realizado', { ascending: false });
+          if (tipoActId) data = (data || []).filter(r => r.activo?.tipo_activo_id === tipoActId);
+          headers = ['Fecha', 'Activo', 'Tipo', 'Sede', 'Duración (hrs)', 'Costo (CLP)', 'Con Retraso', 'Días Retraso'];
+          rows = (data || []).map(r => [r.fecha_realizado, r.activo?.nombre || '—', r.tipo, r.sede?.nombre || '—', r.duracion_hrs || 0, r.costo_clp || 0, r.realizado_con_retraso ? 'Sí' : 'No', r.dias_retraso || 0]);
+          title = 'Reporte de Mantenimientos'; filename = 'mantenimientos_personalizado.csv';
+
+        } else if (tipo === 'activos') {
+          let q = sb.from('activos').select('codigo, nombre, estado, criticidad, area, numero_serie, tipo_activo:tipos_activo(nombre), sede:sedes(nombre)');
+          if (sedeId) q = q.eq('sede_id', sedeId);
+          if (tipoActId) q = q.eq('tipo_activo_id', tipoActId);
+          const { data } = await q.order('codigo');
+          headers = ['Código', 'Nombre', 'Estado', 'Criticidad', 'Tipo', 'Sede', 'Área', 'N° Serie'];
+          rows = (data || []).map(a => [a.codigo, a.nombre, a.estado, a.criticidad || '—', a.tipo_activo?.nombre || '—', a.sede?.nombre || '—', a.area || '—', a.numero_serie || '—']);
+          title = 'Inventario de Activos'; filename = 'activos_personalizado.csv';
+
+        } else if (tipo === 'ordenes') {
+          let q = sb.from('ordenes_trabajo').select('estado, tipo, prioridad, fecha_programada, fecha_vencimiento, completada_con_retraso, dias_retraso, activo:activos(codigo, nombre), sede:sedes(nombre)');
+          if (desde) q = q.gte('fecha_programada', desde);
+          if (hasta) q = q.lte('fecha_programada', hasta);
+          if (sedeId) q = q.eq('sede_id', sedeId);
+          const { data } = await q.order('fecha_programada', { ascending: false });
+          headers = ['Activo', 'Estado', 'Tipo', 'Prioridad', 'Fecha Programada', 'Vencimiento', 'Con Retraso', 'Días Retraso', 'Sede'];
+          rows = (data || []).map(o => [o.activo?.nombre || '—', o.estado, o.tipo, o.prioridad, o.fecha_programada, o.fecha_vencimiento, o.completada_con_retraso ? 'Sí' : 'No', o.dias_retraso || 0, o.sede?.nombre || '—']);
+          title = 'Órdenes de Trabajo'; filename = 'ordenes_personalizado.csv';
+
+        } else if (tipo === 'cumplimiento') {
+          let q = sb.from('v_cumplimiento_sede').select('*');
+          if (sedeId) q = q.eq('sede_id', sedeId);
+          const { data } = await q;
+          headers = ['Sede', 'Cumplimiento %', 'Total Activos', 'Esperadas', 'Realizadas', 'Atrasados', 'Al Día'];
+          rows = (data || []).map(c => [c.sede_nombre, c.pct_cumplimiento, c.total_activos, c.total_esperadas, c.total_realizadas, c.activos_atrasados, c.activos_al_dia]);
+          title = 'Cumplimiento por Sede'; filename = 'cumplimiento_personalizado.csv';
+        }
+
+        if (format === 'excel') {
+          MAINTEN.downloadCSV([headers, ...rows], filename);
+          MAINTEN.showToast('Reporte descargado', 'success');
+        } else {
+          printReport(title, headers, rows);
+        }
+      } catch (err) {
+        console.error(err);
+        MAINTEN.showToast('Error al generar reporte', 'error');
+      }
+    }
+
+    // ── Historial Mantenciones Preventivas ──────────────────────
+
+    async function loadUltimoPreventivo() {
+      const sb = MAINTEN.supabase();
+      const container = document.getElementById('tablaUltimoPreventivo');
+
+      try {
+        const { data, error } = await MAINTEN.supabaseQuery(() => sb
+          .from('registros_mantenimiento')
+          .select(`
+            id, fecha_realizado, adjuntos, activo_id,
+            activo:activos(id, codigo, nombre, area, estado, tipo_activo:tipos_activo(nombre)),
+            tecnico:perfiles(nombre, apellido)
+          `)
+          .eq('tipo', 'Preventivo')
+          .order('fecha_realizado', { ascending: false }));
+
+        if (error) throw error;
+
+        // Mantener solo el último registro por activo
+        const seen = new Set();
+        ultimosPreventivoData = [];
+        for (const r of (data || [])) {
+          if (!seen.has(r.activo_id)) {
+            seen.add(r.activo_id);
+            ultimosPreventivoData.push(r);
+          }
+        }
+
+        renderTablaUltimoPreventivo();
+      } catch (err) {
+        console.error('Error cargando último preventivo:', err);
+        if (err.isNetworkError || !navigator.onLine) {
+          MAINTEN.showNetworkError(container);
+        } else {
+          container.innerHTML = `<p style="color:var(--danger);padding:20px;font-size:13px;">Error al cargar datos: ${MAINTEN.escapeHtml(err.message)}</p>`;
+        }
+      }
+    }
+
+    function renderTablaUltimoPreventivo() {
+      const container = document.getElementById('tablaUltimoPreventivo');
+
+      if (!ultimosPreventivoData.length) {
+        container.innerHTML = '<p style="color:var(--text-2);padding:24px;font-size:13px;text-align:center;">Sin registros de mantenciones preventivas</p>';
+        return;
+      }
+
+      const filas = ultimosPreventivoData.map(r => {
+        const adj = Array.isArray(r.adjuntos) ? r.adjuntos : [];
+        const tipoNombre  = r.activo?.tipo_activo?.nombre || '—';
+        const codigo      = r.activo?.codigo || '—';
+        const nombre      = r.activo?.nombre || '—';
+        const area        = r.activo?.area   || '—';
+        const fecha       = MAINTEN.formatDate(r.fecha_realizado);
+        const tecnico     = r.tecnico ? `${r.tecnico.nombre || ''} ${r.tecnico.apellido || ''}`.trim() : '—';
+        const estado      = r.activo?.estado || '—';
+
+        const adjHtml = adj.length > 0
+          ? adj.map(a => `<a href="${MAINTEN.escapeHtml(a.url)}" target="_blank" rel="noopener"
+              class="btn btn-outline" style="font-size:11px;padding:3px 10px;white-space:nowrap;">
+              ↓ ${MAINTEN.escapeHtml(a.nombre || 'Archivo')}
+            </a>`).join('')
+          : `<span style="font-size:12px;color:var(--text-2);">Sin archivos</span>`;
+
+        return `<tr>
+          <td><span style="font-family:var(--font-mono);font-weight:600;color:var(--primary);">${MAINTEN.escapeHtml(codigo)}</span></td>
+          <td class="fw-500">${MAINTEN.escapeHtml(nombre)}</td>
+          <td style="color:var(--text-2);">${MAINTEN.escapeHtml(tipoNombre)}</td>
+          <td style="color:var(--text-2);">${MAINTEN.escapeHtml(area)}</td>
+          <td>${MAINTEN.escapeHtml(fecha)}</td>
+          <td>${MAINTEN.escapeHtml(tecnico)}</td>
+          <td>${MAINTEN.badgeEstadoActivo(estado)}</td>
+          <td><div style="display:flex;flex-wrap:wrap;gap:4px;">${adjHtml}</div></td>
+        </tr>`;
+      }).join('');
+
+      container.innerHTML = `
+        <table class="ranking-table">
+          <thead>
+            <tr>
+              <th>CÓDIGO</th>
+              <th>ACTIVO</th>
+              <th>TIPO</th>
+              <th>ÁREA</th>
+              <th>ÚLTIMO PREV.</th>
+              <th>TÉCNICO</th>
+              <th>ESTADO</th>
+              <th>ARCHIVOS</th>
+            </tr>
+          </thead>
+          <tbody>${filas}</tbody>
+        </table>
+      `;
+    }
+
+    function excelUltimoPreventivo() {
+      if (!ultimosPreventivoData.length) {
+        MAINTEN.showToast('Sin datos para exportar', 'warning');
+        return;
+      }
+      const headers = ['Código', 'Activo', 'Tipo Activo', 'Área', 'Último Preventivo', 'Técnico', 'Estado Activo', 'N° Archivos'];
+      const rows = ultimosPreventivoData.map(r => {
+        const adj = Array.isArray(r.adjuntos) ? r.adjuntos : [];
+        const tecnico = r.tecnico ? `${r.tecnico.nombre || ''} ${r.tecnico.apellido || ''}`.trim() : '—';
+        return [
+          r.activo?.codigo                  || '—',
+          r.activo?.nombre                  || '—',
+          r.activo?.tipo_activo?.nombre     || '—',
+          r.activo?.area                    || '—',
+          r.fecha_realizado                 || '—',
+          tecnico,
+          r.activo?.estado                  || '—',
+          adj.length
+        ];
+      });
+      MAINTEN.downloadCSV([headers, ...rows], 'ultimo_preventivo_activos.csv');
+      MAINTEN.showToast('Excel descargado', 'success');
+    }
+
+    async function descargarZipPreventivo() {
+      const conArchivos = ultimosPreventivoData.filter(r => (r.adjuntos || []).length > 0);
+      if (!conArchivos.length) {
+        MAINTEN.showToast('Ningún activo tiene archivos adjuntos en su último preventivo', 'warning');
+        return;
+      }
+
+      if (typeof JSZip === 'undefined') {
+        MAINTEN.showToast('Librería ZIP no cargada. Recarga la página e intenta de nuevo.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btnZipPreventivo');
+      const totalArchivos = conArchivos.reduce((s, r) => s + (r.adjuntos || []).length, 0);
+      btn.disabled = true;
+      btn.textContent = `Descargando 0 / ${totalArchivos}...`;
+
+      try {
+        const zip = new JSZip();
+        let cargados = 0;
+        let errores  = 0;
+
+        // Helper: extract storage path from adjunto (handles new {path} and old {url} format)
+        const getAdjPath = adj => {
+          if (adj.path) return adj.path;
+          const m = (adj.url || '').match(/\/storage\/v1\/object\/public\/revisiones\/(.+)/);
+          return m ? m[1] : null;
+        };
+
+        // Generate signed URLs for all attachments before downloading
+        const sb = MAINTEN.supabase();
+        const allAdjPaths = conArchivos.flatMap(r => (r.adjuntos || []).map(getAdjPath).filter(Boolean));
+        const signedMap = {};
+        if (allAdjPaths.length) {
+          const { data: signed } = await sb.storage.from('revisiones').createSignedUrls(allAdjPaths, 3600);
+          signed?.forEach(s => { if (s.signedUrl) signedMap[s.path] = s.signedUrl; });
+        }
+
+        for (const r of conArchivos) {
+          // Carpeta: TipoActivo / CodigoActivo / FechaMtto
+          const tipo   = (r.activo?.tipo_activo?.nombre || 'Sin_Tipo').replace(/[/\\?%*:|"<>]/g, '-');
+          const codigo = (r.activo?.codigo || 'SIN-COD').replace(/[/\\?%*:|"<>]/g, '-');
+          const fecha  = (r.fecha_realizado || 'sin-fecha');
+          const carpeta = `${tipo}/${codigo}/${fecha}`;
+
+          for (const adj of (r.adjuntos || [])) {
+            try {
+              const fPath = getAdjPath(adj);
+              const fetchUrl = (fPath && signedMap[fPath]) || null;
+              if (!fetchUrl) { errores++; continue; }
+              const res = await fetch(fetchUrl);
+              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+              const blob  = await res.blob();
+              const nombre = (adj.nombre || 'archivo').replace(/[/\\?%*:|"<>]/g, '-');
+              zip.file(`${carpeta}/${nombre}`, blob);
+              cargados++;
+              btn.textContent = `Descargando ${cargados} / ${totalArchivos}...`;
+            } catch (e) {
+              console.warn('No se pudo descargar:', adj.url, e);
+              errores++;
+            }
+          }
+        }
+
+        if (cargados === 0) {
+          MAINTEN.showToast('No se pudo descargar ningún archivo. Verifica los permisos de Storage.', 'error');
+          return;
+        }
+
+        btn.textContent = 'Comprimiendo...';
+        const blob  = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+        const hoy   = new Date().toISOString().split('T')[0];
+        MAINTEN.triggerDownload(blob, `preventivos_${hoy}.zip`);
+
+        const msg = errores > 0
+          ? `ZIP descargado con ${cargados} archivo(s) (${errores} no disponible(s))`
+          : `ZIP descargado — ${cargados} archivo(s) en ${conArchivos.length} activo(s)`;
+        MAINTEN.showToast(msg, errores > 0 ? 'warning' : 'success');
+      } catch (err) {
+        console.error('Error generando ZIP:', err);
+        MAINTEN.showToast('Error al generar ZIP: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '↓ Descargar ZIP';
+      }
+    }
+
+    function openPrintWindow(title, htmlBody) {
+      const win = window.open('', '_blank', 'width=960,height=720');
+      if (!win) { MAINTEN.showToast('Activa las ventanas emergentes para generar el reporte', 'warning'); return; }
+      const anio  = document.getElementById('filterAnio').value;
+      const fecha = new Date().toLocaleDateString('es-CL', { day:'2-digit', month:'long', year:'numeric' });
+
+      const css = '*{box-sizing:border-box;margin:0;padding:0}'
+        + 'body{font-family:\'Segoe UI\',Arial,sans-serif;font-size:12px;color:#1a1a2e;background:#fff;padding:32px}'
+        + '.header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #1e3a5f;padding-bottom:12px;margin-bottom:24px}'
+        + '.header h1{font-size:20px;font-weight:700;color:#1e3a5f}'
+        + '.header .meta{font-size:11px;color:#64748b;text-align:right}'
+        + '.kpis{display:flex;gap:14px;margin-bottom:24px}'
+        + '.kpi{flex:1;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 16px;text-align:center}'
+        + '.kpi .val{font-size:22px;font-weight:700;color:#1e3a5f}'
+        + '.kpi .lbl{font-size:11px;color:#64748b;margin-top:4px}'
+        + 'h2{font-size:14px;font-weight:600;color:#1e3a5f;margin-bottom:12px}'
+        + '.section{margin-bottom:28px}'
+        + '.bar-chart{display:flex;flex-direction:column;gap:8px}'
+        + '.bar-row{display:flex;align-items:center;gap:8px}'
+        + '.bar-label{width:140px;font-size:11px;text-align:right;color:#475569;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+        + '.bar-track{flex:1;height:20px;background:#f1f5f9;border-radius:4px;overflow:hidden}'
+        + '.bar-fill{height:100%;border-radius:4px;display:flex;align-items:center;padding:0 6px;font-size:10px;font-weight:600;color:#fff;min-width:4px}'
+        + '.bar-val{font-size:11px;font-weight:600;width:60px;text-align:right;flex-shrink:0}'
+        + 'table{width:100%;border-collapse:collapse;font-size:11px}'
+        + 'thead th{background:#1e3a5f;color:#fff;padding:8px 10px;text-align:left;font-weight:600}'
+        + 'tbody tr:nth-child(even){background:#f8fafc}'
+        + 'tbody td{padding:7px 10px;border-bottom:1px solid #e2e8f0}'
+        + '.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600}'
+        + '.badge-green{background:#dcfce7;color:#166534}'
+        + '.badge-amber{background:#fef9c3;color:#92400e}'
+        + '.badge-red{background:#fee2e2;color:#991b1b}'
+        + '.footer{margin-top:32px;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;font-size:10px;color:#94a3b8}'
+        + '@media print{body{padding:16px}@page{margin:1.5cm;size:A4}}';
+
+      const hdr = '<div class="header">'
+        + '<div><div style="font-size:11px;color:#94a3b8;font-weight:600;letter-spacing:.05em;">MAINTEN CMMS</div>'
+        + '<h1>' + MAINTEN.escapeHtml(title) + '</h1>'
+        + '<div style="font-size:11px;color:#64748b;margin-top:4px;">Período: ' + anio + '</div></div>'
+        + '<div class="meta">' + fecha + '<br>Documento confidencial — Uso interno</div>'
+        + '</div>';
+
+      const ftr = '<div class="footer"><span>Documento confidencial — Uso interno</span><span>MAINTEN CMMS</span></div>';
+
+      const d = win.document;
+      d.open();
+      d.write('<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">');
+      d.write('<title>' + MAINTEN.escapeHtml(title) + '</title>');
+      d.write('<style>' + css + '<' + '/style>');
+      d.write('<' + '/head><body>');
+      d.write(hdr + htmlBody + ftr);
+      d.write('<' + '/body><' + '/html>');
+      d.close();
+      win.onload = function() { setTimeout(function() { win.print(); }, 300); };
+    }
+
+    function printReport(title, headers, rows) {
+      if (typeof pdfMake === 'undefined') {
+        MAINTEN.showToast('La librería PDF aún no cargó, intenta de nuevo en un momento.', 'warning');
+        return;
+      }
+
+      const fechaStr    = new Date().toLocaleDateString('es-CL', { day: '2-digit', month: 'long', year: 'numeric' });
+      const anio        = document.getElementById('filterAnio').value;
+      const landscape   = headers.length > 5;
+      const usableWidth = landscape ? 761.89 : 515.28;
+
+      const tableBody = [
+        headers.map(h => ({
+          text: h, bold: true, color: '#ffffff', fontSize: 10,
+          margin: [5, 7, 5, 7], fillColor: '#1e3a5f'
+        })),
+        ...rows.map((row, ri) =>
+          row.map(cell => ({
+            text: (cell !== null && cell !== undefined && cell !== '') ? String(cell) : '—',
+            fontSize: 9, color: '#1a1a2e', margin: [5, 5, 5, 5],
+            fillColor: ri % 2 === 1 ? '#f0f4f8' : null
+          }))
+        )
+      ];
+
+      const docDefinition = {
+        pageSize: 'A4',
+        pageOrientation: landscape ? 'landscape' : 'portrait',
+        pageMargins: [40, 70, 40, 50],
+
+        header: () => ({
+          margin: [40, 16, 40, 0],
+          columns: [
+            {
+              stack: [
+                { text: 'MAINTEN CMMS', fontSize: 13, bold: true, color: '#1e3a5f' },
+                { text: 'Sistema de Gestión de Mantenimiento', fontSize: 8, color: '#94a3b8', margin: [0, 2, 0, 0] }
+              ]
+            },
+            { text: fechaStr, fontSize: 9, color: '#94a3b8', alignment: 'right', margin: [0, 4, 0, 0] }
+          ]
+        }),
+
+        footer: (currentPage, pageCount) => ({
+          margin: [40, 0, 40, 16],
+          columns: [
+            { text: 'Documento confidencial — Uso interno', fontSize: 8, color: '#cbd5e1' },
+            { text: `Página ${currentPage} de ${pageCount}`, fontSize: 8, color: '#94a3b8', alignment: 'right' }
+          ]
+        }),
+
+        content: [
+          { canvas: [{ type: 'line', x1: 0, y1: 0, x2: usableWidth, y2: 0, lineWidth: 3, lineColor: '#1e3a5f' }] },
+          { text: title, fontSize: 18, bold: true, color: '#1e3a5f', margin: [0, 12, 0, 4] },
+          { text: `Período: ${anio}`, fontSize: 10, color: '#64748b', margin: [0, 0, 0, 16] },
+          {
+            table: {
+              headerRows: 1,
+              widths: Array(headers.length).fill('*'),
+              body: tableBody
+            },
+            layout: {
+              hLineWidth: (i, node) => (i === 0 || i === 1 || i === node.table.body.length) ? 1 : 0.5,
+              vLineWidth: () => 0,
+              hLineColor: i => i <= 1 ? '#1e3a5f' : '#e2e8f0'
+            }
+          }
+        ]
+      };
+
+      const filename = title
+        .normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') + '.pdf';
+      pdfMake.createPdf(docDefinition).download(filename);
+    }
+  </script>
+</body>
+</html>

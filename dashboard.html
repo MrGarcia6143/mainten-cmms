@@ -1,0 +1,842 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAINTEN — Dashboard</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    /* Dashboard header bar */
+    .dash-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px; flex-wrap: wrap; gap: 12px;
+    }
+    .dash-header h1 { font-size: 22px; font-weight: 700; }
+    .dash-header .subtitle { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+    .dash-header-right { display: flex; align-items: center; gap: 12px; }
+    .dash-welcome { font-size: 14px; color: var(--text-1); }
+    .dash-welcome strong { font-weight: 600; }
+
+    /* Dashboard grid */
+    .dash-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+    }
+    .dash-grid .span-3  { grid-column: span 3; }
+    .dash-grid .span-4  { grid-column: span 4; }
+    .dash-grid .span-6  { grid-column: span 6; }
+    .dash-grid .span-8  { grid-column: span 8; }
+    .dash-grid .span-12 { grid-column: span 12; }
+
+    @media (max-width: 1200px) {
+      .dash-grid .span-3 { grid-column: span 6; }
+      .dash-grid .span-4 { grid-column: span 6; }
+      .dash-grid .span-8 { grid-column: span 12; }
+    }
+    @media (max-width: 768px) {
+      .dash-grid .span-3, .dash-grid .span-4, .dash-grid .span-6 { grid-column: span 12; }
+    }
+
+    /* Donut */
+    .donut-wrap { display: flex; align-items: center; gap: 24px; }
+    .donut-svg { width: 160px; height: 160px; flex-shrink: 0; }
+    .donut-center { font-size: 28px; font-weight: 700; font-family: var(--font-mono); }
+    .donut-center-label { font-size: 11px; color: var(--text-2); }
+    .donut-legend { display: flex; flex-direction: column; gap: 10px; }
+    .donut-legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+    .donut-legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .donut-legend-value { font-weight: 600; margin-left: auto; min-width: 60px; text-align: right; }
+
+    /* List card items */
+    .list-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid var(--border-light);
+    }
+    .list-item:last-child { border-bottom: none; }
+    .list-item-icon {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    }
+    .list-item-content { flex: 1; min-width: 0; }
+    .list-item-title { font-size: 13px; font-weight: 500; }
+    .list-item-sub { font-size: 11px; color: var(--text-2); }
+    .list-item-date { font-size: 12px; font-weight: 500; white-space: nowrap; }
+
+    /* Bar chart simple */
+    .bar-chart-h { display: flex; align-items: flex-end; gap: 12px; height: 160px; padding-top: 8px; }
+    .bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+    .bar-rect {
+      width: 100%; border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      transition: height 600ms ease; min-height: 4px;
+    }
+    .bar-col-label { font-size: 10px; color: var(--text-2); font-weight: 500; }
+    .bar-col-value { font-size: 11px; font-weight: 600; }
+
+    /* Cumplimiento card */
+    .cumpl-value { font-size: 48px; font-weight: 700; font-family: var(--font-mono); line-height: 1; }
+    .cumpl-bar { width: 100%; height: 8px; background: var(--bg); border-radius: 4px; margin-top: 8px; overflow: hidden; }
+    .cumpl-bar-fill { height: 100%; border-radius: 4px; transition: width 600ms ease; }
+
+    .card-link {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500;
+      color: var(--primary-light); cursor: pointer; margin-top: 12px;
+    }
+    .card-link:hover { color: var(--primary); text-decoration: none; }
+    .card-link svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    /* Sede selector for admin */
+    .sede-selector {
+      padding: 6px 28px 6px 10px; font-size: 13px; border: 1px solid var(--border);
+      border-radius: var(--radius-md); background: var(--surface); cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%2364748b' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 8px center;
+    }
+
+    /* ── Drawer Panel (Power BI style) ── */
+    .drawer-overlay {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      z-index: 1000; opacity: 0; pointer-events: none;
+      transition: opacity 250ms ease;
+      backdrop-filter: blur(2px);
+    }
+    .drawer-overlay.open { opacity: 1; pointer-events: all; }
+
+    .drawer-panel {
+      position: fixed; top: 0; right: 0; bottom: 0;
+      width: min(520px, 92vw);
+      background: var(--surface);
+      z-index: 1001;
+      transform: translateX(100%);
+      transition: transform 320ms cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex; flex-direction: column;
+      box-shadow: -6px 0 32px rgba(0,0,0,0.18);
+    }
+    .drawer-panel.open { transform: translateX(0); }
+
+    .drawer-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 24px 18px; border-bottom: 1px solid var(--border);
+      flex-shrink: 0; background: var(--surface);
+    }
+    .drawer-header h2 { font-size: 15px; font-weight: 700; color: var(--text-1); }
+    .drawer-header-meta { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+    .drawer-close {
+      width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+      border: none; background: none; cursor: pointer; border-radius: var(--radius-sm);
+      color: var(--text-2); transition: background var(--transition), color var(--transition);
+      flex-shrink: 0;
+    }
+    .drawer-close:hover { background: var(--bg); color: var(--text-1); }
+
+    .drawer-body {
+      flex: 1; overflow-y: auto; padding: 0 24px 24px;
+    }
+    .drawer-body::-webkit-scrollbar { width: 6px; }
+    .drawer-body::-webkit-scrollbar-track { background: transparent; }
+    .drawer-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    .drawer-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .drawer-table th {
+      padding: 10px 12px; text-align: left; font-weight: 600; font-size: 11px;
+      color: var(--text-2); text-transform: uppercase; letter-spacing: 0.05em;
+      background: var(--bg); border-bottom: 2px solid var(--border);
+      position: sticky; top: 0;
+    }
+    .drawer-table td { padding: 10px 12px; border-bottom: 1px solid var(--border-light); vertical-align: middle; }
+    .drawer-table tr:last-child td { border-bottom: none; }
+    .drawer-table tr:hover td { background: var(--surface-hover); }
+
+    .drawer-row-card {
+      padding: 16px 0; border-bottom: 1px solid var(--border-light);
+    }
+    .drawer-row-card:last-child { border-bottom: none; }
+
+    .drawer-rank-row {
+      display: flex; align-items: center; gap: 16px;
+      padding: 14px 0; border-bottom: 1px solid var(--border-light);
+    }
+    .drawer-rank-row:last-child { border-bottom: none; }
+    .drawer-badge-rank {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <main class="main-content">
+
+      <!-- Header -->
+      <div class="dash-header">
+        <div>
+          <h1>Dashboard</h1>
+          <p class="subtitle" id="dashSubtitle">Cargando...</p>
+        </div>
+        <div class="dash-header-right">
+          <select class="sede-selector hidden" id="sedeSelector"><option value="">Todas las sedes</option></select>
+          <div class="dash-welcome" id="dashWelcome"></div>
+        </div>
+      </div>
+
+      <!-- KPI Row -->
+      <div class="kpi-grid" id="kpiGrid">
+        <div class="kpi-card"><div class="skeleton" style="width:100%; height:50px;"></div></div>
+        <div class="kpi-card"><div class="skeleton" style="width:100%; height:50px;"></div></div>
+        <div class="kpi-card"><div class="skeleton" style="width:100%; height:50px;"></div></div>
+        <div class="kpi-card"><div class="skeleton" style="width:100%; height:50px;"></div></div>
+        <div class="kpi-card"><div class="skeleton" style="width:100%; height:50px;"></div></div>
+      </div>
+
+      <!-- Main grid -->
+      <div class="dash-grid" id="dashGrid">
+        <div class="card span-12"><div class="loading-overlay"><div class="spinner spinner-lg"></div><span>Cargando dashboard...</span></div></div>
+      </div>
+
+    </main>
+  </div>
+
+  <script type="module">
+  import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+  window.supabase = { createClient };
+</script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/utils.js"></script>
+
+  <script>
+    let profile = null;
+    let sedes = [];
+    let _drawerData = {};
+
+    MAINTEN.initPage({ navId: 'dashboard' }).then(async (res) => {
+      if (!res.profile) return;
+      profile = res.profile;
+
+      sedes = await MAINTEN.loadSedes();
+
+      // Welcome
+      const hora = new Date().getHours();
+      const saludo = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
+      document.getElementById('dashWelcome').innerHTML = `${saludo}, <strong>${MAINTEN.escapeHtml(profile.nombre)}</strong>`;
+      document.getElementById('dashSubtitle').textContent = 'Control total de tus activos, mantenimientos y planes';
+
+      // Sede selector (admin)
+      if (MAINTEN.isAdmin() && sedes.length > 1) {
+        const sel = document.getElementById('sedeSelector');
+        sel.classList.remove('hidden');
+        sedes.forEach(s => { sel.innerHTML += `<option value="${s.id}">${MAINTEN.escapeHtml(s.nombre)}</option>`; });
+        sel.addEventListener('change', () => loadDashboard());
+      }
+
+      MAINTEN.watchLoadingTimeout('dashGrid', 'dashGrid', 10000);
+      await loadDashboard();
+    });
+
+    async function loadDashboard() {
+      const sb = MAINTEN.supabase();
+      const sedeFilter = document.getElementById('sedeSelector').value;
+
+      try {
+        const _timeoutMs = 8000;
+        const _timeoutP = new Promise((_, rej) => setTimeout(() => {
+          const e = new Error('La solicitud tardó demasiado. Verifica tu conexión a internet.');
+          e.isNetworkError = true;
+          rej(e);
+        }, _timeoutMs));
+
+        // Parallel queries
+        const twoWeeksAgo = new Date(Date.now() - 14 * 86400000).toISOString();
+        const [activosRes, otRes, cumplRes, estadoRes, tiposRes, rankRes, completadasRes] = await Promise.race([
+          Promise.all([
+            sb.from('activos').select('id, estado, tipo_activo_id, sede_id, criticidad, created_at').eq('estado', 'Activo'),
+            sb.from('ordenes_trabajo').select('id, estado, tipo, prioridad, fecha_programada, fecha_vencimiento, tecnico_id, sede_id, completada_con_retraso, dias_retraso, activo:activos(codigo, nombre)')
+              .in('estado', ['Pendiente', 'En curso', 'Vencida']).order('fecha_programada'),
+            sb.from('v_cumplimiento_sede').select('*'),
+            sb.from('v_estado_activos').select('id, codigo, nombre, tipo_activo_nombre, frecuencia_nombre, proxima_mantencion, esta_atrasado, dias_diferencia, sede_id')
+              .eq('estado', 'Activo').eq('esta_atrasado', true).order('dias_diferencia', { ascending: false }).limit(10),
+            sb.from('tipos_activo').select('id, nombre'),
+            sb.from('v_ranking_sedes').select('*'),
+            sb.from('ordenes_trabajo').select('id, fecha_completada, sede_id')
+              .eq('estado', 'Completada').gte('fecha_completada', twoWeeksAgo)
+          ]),
+          _timeoutP
+        ]);
+
+        let activos = activosRes.data || [];
+        let ots = otRes.data || [];
+        let cumplimiento = cumplRes.data || [];
+        let atrasados = estadoRes.data || [];
+        let tiposActivo = tiposRes.data || [];
+        let ranking = rankRes.data || [];
+        let completadas = completadasRes.data || [];
+
+        // Filter by sede
+        if (sedeFilter) {
+          activos = activos.filter(a => a.sede_id === sedeFilter);
+          ots = ots.filter(o => o.sede_id === sedeFilter);
+          cumplimiento = cumplimiento.filter(c => c.sede_id === sedeFilter);
+          atrasados = atrasados.filter(a => a.sede_id === sedeFilter);
+          ranking = ranking.filter(r => r.sede_id === sedeFilter);
+          completadas = completadas.filter(o => o.sede_id === sedeFilter);
+        }
+
+        renderKPIs(activos, ots, cumplimiento, completadas);
+        renderDashGrid(activos, ots, cumplimiento, atrasados, tiposActivo, ranking);
+
+      } catch (err) {
+        console.error('Dashboard error:', err);
+        if (err.isNetworkError || !navigator.onLine) {
+          MAINTEN.showNetworkError(document.getElementById('dashGrid'));
+        } else {
+          MAINTEN.showToast('Error al cargar dashboard', 'error');
+        }
+      }
+    }
+
+    // ── Sparkline helpers ──
+    function buildSparkline(values, strokeColor, width=80, height=30) {
+      if (!values || values.length < 2) return '';
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      const range = max - min || 1;
+      const pad = 2;
+      const pts = values.map((v, i) => ({
+        x: pad + (i / (values.length - 1)) * (width - pad * 2),
+        y: pad + (height - pad * 2) - ((v - min) / range) * (height - pad * 2)
+      }));
+      let line = `M ${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+      for (let i = 1; i < pts.length; i++) {
+        const p = pts[i-1], c = pts[i];
+        const mx = ((p.x + c.x) / 2).toFixed(1);
+        line += ` C ${mx},${p.y.toFixed(1)} ${mx},${c.y.toFixed(1)} ${c.x.toFixed(1)},${c.y.toFixed(1)}`;
+      }
+      const area = line + ` L ${pts[pts.length-1].x.toFixed(1)},${height} L ${pts[0].x.toFixed(1)},${height} Z`;
+      const gid = 'sp' + (Math.random() * 1e9 | 0);
+      return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.18"/>
+            <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path d="${area}" fill="url(#${gid})"/>
+        <path d="${line}" stroke="${strokeColor}" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`;
+    }
+
+    function groupByWeek(items, dateField, weeks=7) {
+      const now = Date.now();
+      const counts = Array(weeks).fill(0);
+      items.forEach(item => {
+        const d = item[dateField] ? +new Date(item[dateField]) : 0;
+        if (!d) return;
+        const diffDays = Math.floor((now - d) / 86400000);
+        const wk = weeks - 1 - Math.floor(diffDays / 7);
+        if (wk >= 0 && wk < weeks) counts[wk]++;
+      });
+      return counts;
+    }
+
+    function weekDeltaText(items, dateField, invertDir=false) {
+      const now = Date.now();
+      const thisWk = items.filter(o => {
+        const d = o[dateField] ? +new Date(o[dateField]) : 0;
+        return d && Math.floor((now - d) / 86400000) < 7;
+      }).length;
+      const lastWk = items.filter(o => {
+        const d = o[dateField] ? +new Date(o[dateField]) : 0;
+        if (!d) return false;
+        const days = Math.floor((now - d) / 86400000);
+        return days >= 7 && days < 14;
+      }).length;
+      const delta = thisWk - lastWk;
+      if (delta === 0 && thisWk === 0) return { text: 'Sin actividad', dir: 'neutral' };
+      if (delta === 0) return { text: 'Estable', dir: 'neutral' };
+      const rawDir = delta > 0 ? 'up' : 'down';
+      const dir = invertDir ? (rawDir === 'up' ? 'down' : 'up') : rawDir;
+      return { text: `${delta > 0 ? '+' : ''}${delta} vs sem. ant.`, dir };
+    }
+
+    function simulateTrend(current, points=7) {
+      if (!current) return Array(points).fill(0);
+      const arr = [];
+      for (let i = 0; i < points - 1; i++) {
+        const frac = i / (points - 1);
+        const noise = Math.sin(i * 2.3 + current * 0.1) * (current * 0.06);
+        arr.push(Math.max(0, current * (0.85 + frac * 0.13) + noise));
+      }
+      arr.push(current);
+      return arr;
+    }
+
+    function renderKPIs(activos, ots, cumplimiento, completadas=[]) {
+      const totalActivos = activos.length;
+      const otPendientes = ots.filter(o => o.estado === 'Pendiente');
+      const otEnCurso   = ots.filter(o => o.estado === 'En curso');
+      const otVencidas  = ots.filter(o => o.estado === 'Vencida');
+      const avgCumpl = cumplimiento.length > 0
+        ? (cumplimiento.reduce((s, c) => s + Number(c.pct_cumplimiento), 0) / cumplimiento.length).toFixed(0)
+        : 0;
+
+      const actTrend   = groupByWeek(activos, 'created_at');
+      const hasActTrend = actTrend.some(v => v > 0);
+
+      const pendTrend  = groupByWeek(otPendientes, 'fecha_programada');
+      const cursoTrend = groupByWeek(otEnCurso, 'fecha_programada');
+      const vencTrend  = groupByWeek(otVencidas, 'fecha_programada');
+      const cumplTrend = groupByWeek(completadas, 'fecha_completada').some(v => v > 0)
+        ? groupByWeek(completadas, 'fecha_completada')
+        : simulateTrend(Number(avgCumpl));
+
+      const actDelta   = hasActTrend ? weekDeltaText(activos, 'created_at') : { text: 'activos registrados', dir: 'neutral' };
+      const pendDelta  = weekDeltaText(otPendientes, 'fecha_programada');
+      const cursoDelta = weekDeltaText(otEnCurso, 'fecha_programada');
+      const vencDelta  = weekDeltaText(otVencidas, 'fecha_programada', true);
+      const now = Date.now();
+      const thisWkCompletadas = completadas.filter(o => {
+        const d = o.fecha_completada ? +new Date(o.fecha_completada) : 0;
+        return d && Math.floor((now - d) / 86400000) < 7;
+      }).length;
+      const lastWkCompletadas = completadas.filter(o => {
+        const d = o.fecha_completada ? +new Date(o.fecha_completada) : 0;
+        if (!d) return false;
+        const days = Math.floor((now - d) / 86400000);
+        return days >= 7 && days < 14;
+      }).length;
+      let cumplDelta;
+      if (lastWkCompletadas === 0 && thisWkCompletadas === 0) {
+        cumplDelta = { text: 'Sin datos', dir: 'neutral' };
+      } else if (lastWkCompletadas === 0) {
+        cumplDelta = { text: `+${thisWkCompletadas} esta sem.`, dir: 'up' };
+      } else {
+        const deltaPct = Math.round((thisWkCompletadas - lastWkCompletadas) / lastWkCompletadas * 100);
+        cumplDelta = { text: `${deltaPct >= 0 ? '+' : ''}${deltaPct}% vs sem. ant.`, dir: deltaPct >= 0 ? 'up' : 'down' };
+      }
+
+      const kpis = [
+        {
+          cls: 'blue', color: '#3b82f6',
+          icon: `<rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>`,
+          value: totalActivos, label: 'Activos Totales',
+          trend: actDelta, spark: hasActTrend ? actTrend : simulateTrend(totalActivos)
+        },
+        {
+          cls: 'amber', color: '#f59e0b',
+          icon: `<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>`,
+          value: otPendientes.length, label: 'Pendientes',
+          trend: pendDelta, spark: pendTrend
+        },
+        {
+          cls: 'primary', color: '#22c55e',
+          icon: `<polygon points="5 3 19 12 5 21 5 3"/>`,
+          value: otEnCurso.length, label: 'En Curso',
+          trend: cursoDelta, spark: cursoTrend
+        },
+        {
+          cls: 'red', color: '#ef4444',
+          icon: `<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>`,
+          value: otVencidas.length, label: 'Vencidas',
+          trend: vencDelta, spark: vencTrend
+        },
+        {
+          cls: 'green', color: '#8b5cf6',
+          icon: `<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>`,
+          value: `${avgCumpl}%`, label: 'Cumplimiento Plan',
+          valueStyle: `color:${MAINTEN.semaphoreColor(avgCumpl)}`,
+          trend: cumplDelta, spark: cumplTrend
+        }
+      ];
+
+      document.getElementById('kpiGrid').innerHTML = kpis.map(k => `
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <div class="kpi-icon ${k.cls}">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${k.icon}</svg>
+            </div>
+            <div class="kpi-data">
+              <div class="kpi-value"${k.valueStyle ? ` style="${k.valueStyle}"` : ''}>${k.value}</div>
+              <div class="kpi-label">${k.label}</div>
+            </div>
+          </div>
+          <div class="kpi-bottom">
+            <span class="kpi-trend ${k.trend.dir}">${k.trend.text}</span>
+            <div class="kpi-sparkline">${buildSparkline(k.spark, k.color)}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderDashGrid(activos, ots, cumplimiento, atrasados, tiposActivo, ranking) {
+      _drawerData = { ots, atrasados, cumplimiento, ranking };
+      const grid = document.getElementById('dashGrid');
+
+      // ── OT por estado (donut) ──
+      const estados = [
+        { label: 'Pendiente', count: ots.filter(o => o.estado === 'Pendiente').length, color: 'var(--warning)' },
+        { label: 'En curso', count: ots.filter(o => o.estado === 'En curso').length, color: 'var(--info)' },
+        { label: 'Vencida', count: ots.filter(o => o.estado === 'Vencida').length, color: 'var(--danger)' },
+      ].filter(e => e.count > 0);
+      const totalOT = estados.reduce((s, e) => s + e.count, 0);
+
+      let donutHTML = '';
+      if (totalOT > 0) {
+        let offset = 0;
+        const segs = estados.map(e => {
+          const pct = (e.count / totalOT) * 100;
+          const s = `<circle r="15.9" cx="20" cy="20" fill="transparent" stroke="${e.color}" stroke-width="6" stroke-dasharray="${pct} ${100-pct}" stroke-dashoffset="${-offset}"/>`;
+          offset += pct;
+          return s;
+        });
+        donutHTML = `<div class="donut-wrap">
+          <div style="position:relative;">
+            <svg class="donut-svg" viewBox="0 0 40 40">${segs.join('')}</svg>
+            <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+              <div class="donut-center">${totalOT}</div>
+              <div class="donut-center-label">Abiertas</div>
+            </div>
+          </div>
+          <div class="donut-legend">${estados.map(e => `
+            <div class="donut-legend-item">
+              <span class="donut-legend-dot" style="background:${e.color};"></span>
+              ${e.label}
+              <span class="donut-legend-value">${e.count}</span>
+            </div>`).join('')}
+          </div>
+        </div>`;
+      } else {
+        donutHTML = '<p class="text-muted" style="text-align:center; padding:24px 0;">No hay órdenes abiertas</p>';
+      }
+
+      // ── Próximas OTs ──
+      const proximas = ots
+        .filter(o => o.estado === 'Pendiente')
+        .sort((a, b) => new Date(a.fecha_programada) - new Date(b.fecha_programada))
+        .slice(0, 5);
+
+      let proximasHTML = proximas.length > 0
+        ? proximas.map(o => `<div class="list-item">
+            <div class="list-item-icon" style="background:var(--warning);"></div>
+            <div class="list-item-content">
+              <div class="list-item-title">${o.activo ? MAINTEN.escapeHtml(o.activo.nombre) : MAINTEN.escapeHtml(o.titulo)}</div>
+              <div class="list-item-sub">${o.activo ? MAINTEN.escapeHtml(o.activo.codigo) + ' · ' : ''}${o.tipo}</div>
+            </div>
+            <div class="list-item-date">${MAINTEN.formatDateShort(o.fecha_programada)}</div>
+          </div>`).join('')
+        : '<p class="text-muted text-sm" style="padding:16px 0; text-align:center;">Sin OTs pendientes</p>';
+
+      // ── Atrasados ──
+      let atrasadosHTML = atrasados.length > 0
+        ? atrasados.slice(0, 5).map(a => `<div class="list-item">
+            <div class="list-item-icon" style="background:var(--danger);"></div>
+            <div class="list-item-content">
+              <div class="list-item-title">${MAINTEN.escapeHtml(a.nombre)}</div>
+              <div class="list-item-sub">${MAINTEN.escapeHtml(a.codigo)} · ${a.frecuencia_nombre}</div>
+            </div>
+            <div class="list-item-date text-danger">${a.dias_diferencia > 0 ? '+' + a.dias_diferencia + 'd' : MAINTEN.formatDateShort(a.proxima_mantencion)}</div>
+          </div>`).join('')
+        : '<p class="text-muted text-sm" style="padding:16px 0; text-align:center;">Sin activos atrasados</p>';
+
+      // ── Activos por tipo (bar chart) ──
+      const tipoCount = {};
+      activos.forEach(a => {
+        const tid = a.tipo_activo_id;
+        tipoCount[tid] = (tipoCount[tid] || 0) + 1;
+      });
+      const barData = tiposActivo.map(t => ({
+        label: t.nombre.substring(0, 5),
+        fullLabel: t.nombre,
+        count: tipoCount[t.id] || 0
+      })).filter(b => b.count > 0);
+      const maxBar = Math.max(...barData.map(b => b.count), 1);
+      const barColors = ['var(--info)', 'var(--warning)', '#8b5cf6', 'var(--success)', 'var(--danger)', 'var(--primary)'];
+
+      let barHTML = barData.length > 0
+        ? `<div class="bar-chart-h">${barData.map((b, i) => `
+            <div class="bar-col">
+              <div class="bar-col-value">${b.count}</div>
+              <div class="bar-rect" style="height:${(b.count/maxBar)*100}%; background:${barColors[i % barColors.length]};"></div>
+              <div class="bar-col-label">${MAINTEN.escapeHtml(b.label)}</div>
+            </div>`).join('')}
+          </div>`
+        : '<p class="text-muted text-sm" style="text-align:center; padding:24px 0;">Sin datos</p>';
+
+      // ── Cumplimiento bar ──
+      const avgCumpl = cumplimiento.length > 0
+        ? (cumplimiento.reduce((s, c) => s + Number(c.pct_cumplimiento), 0) / cumplimiento.length)
+        : 0;
+
+      // ── Assemble grid ──
+      grid.innerHTML = `
+        <!-- Row 1: OT Donut + Próximas + Atrasados -->
+        <div class="card span-4">
+          <div class="card-header"><h3 class="card-title">Órdenes por Estado</h3></div>
+          ${donutHTML}
+        </div>
+
+        <div class="card span-4">
+          <div class="card-header">
+            <h3 class="card-title">Próximas OTs</h3>
+          </div>
+          ${proximasHTML}
+          <a class="card-link" onclick="openDrawer('ots')" href="javascript:void(0)">Ver todas <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+        </div>
+
+        <div class="card span-4">
+          <div class="card-header">
+            <h3 class="card-title">Activos Atrasados</h3>
+            ${atrasados.length > 0 ? `<span class="badge badge-vencida">${atrasados.length}</span>` : ''}
+          </div>
+          ${atrasadosHTML}
+          <a class="card-link" onclick="openDrawer('atrasados')" href="javascript:void(0)">Ver todos <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+        </div>
+
+        <!-- Row 2: Cumplimiento + Bar chart -->
+        <div class="card span-4">
+          <div class="card-header"><h3 class="card-title">Cumplimiento del Plan</h3></div>
+          <div style="text-align:center; padding:12px 0;">
+            <div class="cumpl-value" style="color:${MAINTEN.semaphoreColor(avgCumpl)}">${avgCumpl.toFixed(0)}%</div>
+            <div class="cumpl-bar">
+              <div class="cumpl-bar-fill" style="width:${Math.min(avgCumpl, 100)}%; background:${MAINTEN.semaphoreColor(avgCumpl)};"></div>
+            </div>
+            <div class="text-xs text-muted" style="margin-top:8px;">
+              ${cumplimiento.reduce((s, c) => s + Number(c.total_realizadas), 0)} realizadas de ${cumplimiento.reduce((s, c) => s + Number(c.total_esperadas), 0)} esperadas
+            </div>
+          </div>
+          ${cumplimiento.length > 1 ? `<div style="margin-top:12px; border-top:1px solid var(--border-light); padding-top:12px;">
+            ${cumplimiento.map(c => `<div style="display:flex; justify-content:space-between; align-items:center; padding:4px 0; font-size:12px;">
+              <span>${MAINTEN.escapeHtml(c.sede_nombre)}</span>
+              <span style="font-weight:600; color:${MAINTEN.semaphoreColor(c.pct_cumplimiento)};">${MAINTEN.formatPercent(c.pct_cumplimiento)}</span>
+            </div>`).join('')}
+          </div>` : ''}
+          <a class="card-link" onclick="openDrawer('cumplimiento')" href="javascript:void(0)">Ver reportes <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+        </div>
+
+        <div class="card span-4">
+          <div class="card-header"><h3 class="card-title">Activos por Tipo</h3></div>
+          ${barHTML}
+        </div>
+
+        ${MAINTEN.isAdmin() && ranking.length > 1 ? `
+        <div class="card span-4">
+          <div class="card-header"><h3 class="card-title">Ranking Sedes</h3></div>
+          ${ranking.sort((a,b) => a.ranking - b.ranking).map((r, i) => `
+            <div class="list-item">
+              <div style="width:24px; height:24px; border-radius:50%; background:${i===0?'var(--success)':i===1?'var(--warning)':'var(--bg)'}; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:${i<2?'#fff':'var(--text-2)'}; flex-shrink:0;">${r.ranking}</div>
+              <div class="list-item-content">
+                <div class="list-item-title">${MAINTEN.escapeHtml(r.sede_nombre)}</div>
+                <div class="list-item-sub">${r.total_activos} activos · ${r.activos_atrasados} atrasados</div>
+              </div>
+              <div class="list-item-date" style="color:${MAINTEN.semaphoreColor(r.pct_cumplimiento)}">${MAINTEN.formatPercent(r.pct_cumplimiento)}</div>
+            </div>`).join('')}
+          <a class="card-link" onclick="openDrawer('ranking')" href="javascript:void(0)">Ver ranking completo <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+        </div>` : `
+        <div class="card span-4">
+          <div class="card-header"><h3 class="card-title">Accesos rápidos</h3></div>
+          <div style="display:flex; flex-direction:column; gap:8px; padding:8px 0;">
+            <a href="activos.html" class="btn btn-outline" style="justify-content:flex-start;">
+              ${MAINTEN.svgIcon('activos', 16)} Inventario de activos
+            </a>
+            <a href="ordenes.html" class="btn btn-outline" style="justify-content:flex-start;">
+              ${MAINTEN.svgIcon('ordenes', 16)} Órdenes de trabajo
+            </a>
+            <a href="mantenimientos.html" class="btn btn-outline" style="justify-content:flex-start;">
+              ${MAINTEN.svgIcon('mantenimientos', 16)} Registrar mantenimiento
+            </a>
+            <a href="planes.html" class="btn btn-outline" style="justify-content:flex-start;">
+              ${MAINTEN.svgIcon('planes', 16)} Planes de mantenimiento
+            </a>
+          </div>
+        </div>`}
+      `;
+    }
+  </script>
+
+  <!-- ── Drawer Panel ── -->
+  <div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+  <div class="drawer-panel" id="drawerPanel" role="dialog" aria-modal="true">
+    <div class="drawer-header">
+      <div>
+        <h2 id="drawerTitle"></h2>
+        <div class="drawer-header-meta" id="drawerMeta"></div>
+      </div>
+      <button class="drawer-close" onclick="closeDrawer()" title="Cerrar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </div>
+
+  <script>
+    function openDrawer(type) {
+      const renders = {
+        ots: { title: 'Órdenes de Trabajo', fn: renderDrawerOTs },
+        atrasados: { title: 'Activos Atrasados', fn: renderDrawerAtrasados },
+        cumplimiento: { title: 'Cumplimiento del Plan', fn: renderDrawerCumplimiento },
+        ranking: { title: 'Ranking de Sedes', fn: renderDrawerRanking }
+      };
+      const cfg = renders[type];
+      if (!cfg) return;
+
+      const result = cfg.fn();
+      document.getElementById('drawerTitle').textContent = cfg.title;
+      document.getElementById('drawerMeta').textContent = result.meta || '';
+      document.getElementById('drawerBody').innerHTML = result.html;
+      document.getElementById('drawerOverlay').classList.add('open');
+      document.getElementById('drawerPanel').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawerOverlay').classList.remove('open');
+      document.getElementById('drawerPanel').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+    function renderDrawerOTs() {
+      const ots = (_drawerData.ots || []).slice().sort((a, b) => new Date(a.fecha_programada) - new Date(b.fecha_programada));
+      if (!ots.length) return { html: '<p class="text-muted text-sm" style="text-align:center; padding:40px 0;">Sin órdenes de trabajo abiertas</p>', meta: '' };
+
+      const pendiente = ots.filter(o => o.estado === 'Pendiente').length;
+      const enCurso  = ots.filter(o => o.estado === 'En curso').length;
+      const vencida  = ots.filter(o => o.estado === 'Vencida').length;
+
+      const html = `
+        <div style="display:flex; gap:12px; padding:16px 0 12px; flex-wrap:wrap;">
+          <span class="badge badge-pendiente">${pendiente} Pendiente${pendiente !== 1 ? 's' : ''}</span>
+          <span class="badge badge-en-curso">${enCurso} En curso</span>
+          <span class="badge badge-vencida">${vencida} Vencida${vencida !== 1 ? 's' : ''}</span>
+        </div>
+        <table class="drawer-table">
+          <thead>
+            <tr>
+              <th>Activo</th>
+              <th>Tipo</th>
+              <th>Estado</th>
+              <th style="text-align:right;">Fecha</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${ots.map(o => `<tr>
+              <td>
+                <div style="font-weight:500; font-size:13px;">${o.activo ? MAINTEN.escapeHtml(o.activo.nombre) : MAINTEN.escapeHtml(o.titulo || '—')}</div>
+                ${o.activo ? `<div style="font-size:11px; color:var(--text-2);">${MAINTEN.escapeHtml(o.activo.codigo)}</div>` : ''}
+              </td>
+              <td style="color:var(--text-2); white-space:nowrap;">${MAINTEN.escapeHtml(o.tipo || '—')}</td>
+              <td><span class="badge badge-${o.estado.toLowerCase().replace(/ /g, '-')}">${o.estado}</span></td>
+              <td style="text-align:right; white-space:nowrap; font-size:12px;">${MAINTEN.formatDateShort(o.fecha_programada)}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>`;
+      return { html, meta: `${ots.length} órdenes activas` };
+    }
+
+    function renderDrawerAtrasados() {
+      const atrasados = (_drawerData.atrasados || []).slice().sort((a, b) => b.dias_diferencia - a.dias_diferencia);
+      if (!atrasados.length) return { html: '<p class="text-muted text-sm" style="text-align:center; padding:40px 0;">Sin activos atrasados</p>', meta: '' };
+
+      const html = `
+        <div style="padding:14px 0 10px;">
+          <span class="badge badge-vencida">${atrasados.length} activo${atrasados.length !== 1 ? 's' : ''} con mantenimiento vencido</span>
+        </div>
+        <table class="drawer-table">
+          <thead>
+            <tr>
+              <th>Activo</th>
+              <th>Frecuencia</th>
+              <th style="text-align:right;">Retraso</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${atrasados.map(a => {
+              const delay = a.dias_diferencia > 0 ? `+${a.dias_diferencia}d` : MAINTEN.formatDateShort(a.proxima_mantencion);
+              const urgency = a.dias_diferencia > 90 ? 'var(--danger)' : a.dias_diferencia > 30 ? 'var(--warning)' : 'var(--text-1)';
+              return `<tr>
+                <td>
+                  <div style="font-weight:500;">${MAINTEN.escapeHtml(a.nombre)}</div>
+                  <div style="font-size:11px; color:var(--text-2);">${MAINTEN.escapeHtml(a.codigo)}</div>
+                </td>
+                <td style="color:var(--text-2);">${MAINTEN.escapeHtml(a.frecuencia_nombre || '—')}</td>
+                <td style="text-align:right; font-weight:700; color:${urgency};">${delay}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>`;
+      return { html, meta: `Ordenados por días de retraso` };
+    }
+
+    function renderDrawerCumplimiento() {
+      const cumpl = (_drawerData.cumplimiento || []).slice().sort((a, b) => b.pct_cumplimiento - a.pct_cumplimiento);
+      if (!cumpl.length) return { html: '<p class="text-muted text-sm" style="text-align:center; padding:40px 0;">Sin datos de cumplimiento</p>', meta: '' };
+
+      const totalReal = cumpl.reduce((s, c) => s + Number(c.total_realizadas), 0);
+      const totalEsp  = cumpl.reduce((s, c) => s + Number(c.total_esperadas), 0);
+      const avg = totalEsp > 0 ? (totalReal / totalEsp * 100) : 0;
+
+      const html = `
+        <div style="background:var(--bg); border-radius:var(--radius-md); padding:16px; margin:16px 0 4px; text-align:center;">
+          <div style="font-size:36px; font-weight:700; font-family:var(--font-mono); color:${MAINTEN.semaphoreColor(avg)};">${avg.toFixed(0)}%</div>
+          <div style="font-size:12px; color:var(--text-2); margin-top:4px;">Promedio general · ${totalReal} de ${totalEsp} mantenimientos</div>
+          <div style="width:100%; height:8px; background:var(--border); border-radius:4px; overflow:hidden; margin-top:10px;">
+            <div style="width:${Math.min(avg,100)}%; height:100%; background:${MAINTEN.semaphoreColor(avg)}; border-radius:4px;"></div>
+          </div>
+        </div>
+        ${cumpl.map(c => {
+          const pct = Math.min(Number(c.pct_cumplimiento), 100);
+          const color = MAINTEN.semaphoreColor(c.pct_cumplimiento);
+          return `<div class="drawer-row-card">
+            <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;">
+              <span style="font-weight:600; font-size:14px;">${MAINTEN.escapeHtml(c.sede_nombre)}</span>
+              <span style="font-weight:700; font-size:18px; color:${color};">${MAINTEN.formatPercent(c.pct_cumplimiento)}</span>
+            </div>
+            <div style="width:100%; height:8px; background:var(--bg); border-radius:4px; overflow:hidden; margin-bottom:8px;">
+              <div style="width:${pct}%; height:100%; background:${color}; border-radius:4px; transition:width 600ms ease;"></div>
+            </div>
+            <div style="font-size:12px; color:var(--text-2);">
+              ${c.total_realizadas} realizadas de ${c.total_esperadas} esperadas
+            </div>
+          </div>`;
+        }).join('')}`;
+      return { html, meta: `${cumpl.length} sede${cumpl.length !== 1 ? 's' : ''}` };
+    }
+
+    function renderDrawerRanking() {
+      const ranking = (_drawerData.ranking || []).slice().sort((a, b) => a.ranking - b.ranking);
+      if (!ranking.length) return { html: '<p class="text-muted text-sm" style="text-align:center; padding:40px 0;">Sin datos de ranking</p>', meta: '' };
+
+      const medalBg   = ['var(--success)', 'var(--warning)', '#cd7f32'];
+      const medalText = ['#fff', '#fff', '#fff'];
+
+      const html = ranking.map((r, i) => {
+        const color  = MAINTEN.semaphoreColor(r.pct_cumplimiento);
+        const pct    = Math.min(Number(r.pct_cumplimiento), 100);
+        const bg     = i < 3 ? medalBg[i] : 'var(--bg)';
+        const tc     = i < 3 ? medalText[i] : 'var(--text-2)';
+
+        return `<div class="drawer-rank-row">
+          <div class="drawer-badge-rank" style="background:${bg}; color:${tc};">${r.ranking}</div>
+          <div style="flex:1; min-width:0;">
+            <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px;">
+              <span style="font-weight:600; font-size:14px;">${MAINTEN.escapeHtml(r.sede_nombre)}</span>
+              <span style="font-weight:700; font-size:16px; color:${color}; margin-left:12px;">${MAINTEN.formatPercent(r.pct_cumplimiento)}</span>
+            </div>
+            <div style="width:100%; height:7px; background:var(--bg); border-radius:4px; overflow:hidden; margin-bottom:6px;">
+              <div style="width:${pct}%; height:100%; background:${color}; border-radius:4px;"></div>
+            </div>
+            <div style="font-size:11px; color:var(--text-2);">
+              ${r.total_activos} activo${r.total_activos !== 1 ? 's' : ''} · ${r.activos_atrasados} atrasado${r.activos_atrasados !== 1 ? 's' : ''}
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+      return { html, meta: `${ranking.length} sedes · ordenadas por cumplimiento` };
+    }
+  </script>
+</body>
+</html>
