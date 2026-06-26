@@ -8,19 +8,10 @@
   <style>
     .mant-summary {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
       margin-bottom: 20px;
     }
-    .mant-stat {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 14px 16px;
-      text-align: center;
-    }
-    .mant-stat-value { font-size: 22px; font-weight: 700; font-family: var(--font-mono); }
-    .mant-stat-label { font-size: 11px; color: var(--text-2); text-transform: uppercase; margin-top: 2px; }
 
     .detail-row { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--text-2); margin-top: 6px; }
     .detail-row span { display: flex; align-items: center; gap: 4px; }
@@ -117,10 +108,11 @@
               <th>Duración</th>
               <th>Costo</th>
               <th>Retraso</th>
+              <th>Acción</th>
             </tr>
           </thead>
           <tbody id="mantBody">
-            <tr><td colspan="8"><div class="loading-overlay"><div class="spinner spinner-lg"></div><span>Cargando registros...</span></div></td></tr>
+            <tr><td colspan="9"><div class="loading-overlay"><div class="spinner spinner-lg"></div><span>Cargando registros...</span></div></td></tr>
           </tbody>
         </table>
       </div>
@@ -145,7 +137,7 @@
       <div class="modal-body">
         <form id="registroForm" novalidate>
           <!-- Selección de activos (multi) -->
-          <div class="form-group">
+          <div class="form-group" id="regActivosGroup">
             <label class="form-label">Activos <span class="required">*</span></label>
             <div class="form-row" style="margin-bottom:8px; gap:8px;">
               <select id="regFiltroTipo" class="form-select" style="flex:1;"></select>
@@ -153,6 +145,12 @@
             </div>
             <div class="activos-picker" id="regActivosPicker"></div>
             <p class="picker-selected-count" id="regSelectedCount"><strong>0</strong> activos seleccionados</p>
+          </div>
+
+          <!-- Activo read-only (modo edición) -->
+          <div class="form-group" id="regActivoReadonlyGroup" style="display:none;">
+            <label class="form-label">Activo</label>
+            <div id="regActivoReadonlyText" style="padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg);font-size:13px;color:var(--text-2);"></div>
           </div>
 
           <div class="form-group">
@@ -198,7 +196,7 @@
             <textarea id="regFallo" class="form-textarea" rows="2"></textarea>
           </div>
 
-          <div class="form-group" style="margin-bottom:0;">
+          <div class="form-group" id="regArchivosGroup" style="margin-bottom:0;">
             <label class="form-label">Archivos adjuntos <span class="required">*</span></label>
             <div class="reg-fotos-area" onclick="document.getElementById('regFotosInput').click()">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 5px; display:block;"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
@@ -239,6 +237,7 @@
     let currentPage = 1;
     const PAGE_SIZE = 25;
     let regFotosFiles = [];
+    let editingRegId = null;
 
     MAINTEN.initPage({ navId: 'mantenimientos' }).then(async ({ profile }) => {
       if (!profile) return;
@@ -381,14 +380,31 @@
       const totalHrs = allRegistros.reduce((s, r) => s + (Number(r.duracion_hrs) || 0), 0);
       const conRetraso = allRegistros.filter(r => r.realizado_con_retraso).length;
 
-      document.getElementById('summary').innerHTML = `
-        <div class="mant-stat"><div class="mant-stat-value">${total}</div><div class="mant-stat-label">Total registros</div></div>
-        <div class="mant-stat"><div class="mant-stat-value text-info">${prev}</div><div class="mant-stat-label">Preventivos</div></div>
-        <div class="mant-stat"><div class="mant-stat-value text-warning">${corr}</div><div class="mant-stat-label">Correctivos</div></div>
-        <div class="mant-stat"><div class="mant-stat-value">${MAINTEN.formatHours(totalHrs)}</div><div class="mant-stat-label">Horas totales</div></div>
-        <div class="mant-stat"><div class="mant-stat-value">${MAINTEN.formatCLP(totalCost)}</div><div class="mant-stat-label">Costo total</div></div>
-        <div class="mant-stat"><div class="mant-stat-value ${conRetraso > 0 ? 'text-danger' : ''}">${conRetraso}</div><div class="mant-stat-label">Con retraso</div></div>
-      `;
+      const _kpi = (label, value, valueStyle, trendText, trendDir, iconCls, iconPath, borderColor) =>
+        `<div class="kpi-card" style="border-top:3px solid ${borderColor};">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <span style="font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-2);">${label}</span>
+            <div class="kpi-icon ${iconCls}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconPath}</svg></div>
+          </div>
+          <div class="kpi-value"${valueStyle ? ` style="${valueStyle}"` : ''}>${value}</div>
+          <div class="kpi-bottom"><span class="kpi-trend ${trendDir}">${trendText}</span></div>
+        </div>`;
+
+      document.getElementById('summary').innerHTML =
+        _kpi('Total registros', total, '', 'Año en curso', 'neutral',
+          'blue', '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>', 'var(--info)') +
+        _kpi('Preventivos', prev, 'color:var(--info);', `${total > 0 ? Math.round(prev/total*100) : 0}% del total`, 'neutral',
+          'blue', '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>', 'var(--info)') +
+        _kpi('Correctivos', corr, corr > 0 ? 'color:var(--warning);' : '', `${total > 0 ? Math.round(corr/total*100) : 0}% del total`, corr > 0 ? 'down' : 'neutral',
+          'amber', '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>', 'var(--warning)') +
+        _kpi('Horas totales', MAINTEN.formatHours(totalHrs), '', 'Tiempo de intervención', 'neutral',
+          'primary', '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>', 'var(--primary)') +
+        _kpi('Costo total', MAINTEN.formatCLP(totalCost), '', 'Registros con costo', 'neutral',
+          'red', '<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>', 'var(--danger)') +
+        _kpi('Con retraso', conRetraso, conRetraso > 0 ? 'color:var(--danger);' : 'color:var(--success);',
+          conRetraso > 0 ? `↓ ${total > 0 ? Math.round(conRetraso/total*100) : 0}% fuera de plazo` : '↑ Todos a tiempo',
+          conRetraso > 0 ? 'down' : 'up',
+          conRetraso > 0 ? 'red' : 'green', '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>', conRetraso > 0 ? 'var(--danger)' : 'var(--success)');
     }
 
     function applyFilters() {
@@ -432,7 +448,7 @@
       const page = filteredRegistros.slice(start, start + PAGE_SIZE);
 
       if (total === 0) {
-        tbody.innerHTML = `<tr><td colspan="8"><div class="table-empty">
+        tbody.innerHTML = `<tr><td colspan="9"><div class="table-empty">
           <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
           <p>No se encontraron registros</p></div></td></tr>`;
         document.getElementById('pagination').style.display = 'none';
@@ -450,6 +466,16 @@
           <td>${r.duracion_hrs ? MAINTEN.formatHours(r.duracion_hrs) : '—'}</td>
           <td>${r.costo_clp ? MAINTEN.formatCLP(r.costo_clp) : '—'}</td>
           <td>${r.realizado_con_retraso ? `<span class="text-danger fw-500">+${r.dias_retraso}d</span>` : '<span class="text-success">A tiempo</span>'}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-outline btn-sm" onclick="editRegistro('${r.id}')">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              Editar
+            </button>
+            <button class="btn btn-outline btn-sm" style="color:var(--danger);border-color:var(--danger);margin-left:4px;" onclick="deleteRegistro('${r.id}','${MAINTEN.escapeHtml(r.activo?.nombre||'')}','${r.fecha_realizado||''}')">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              Eliminar
+            </button>
+          </td>
         </tr>`;
       }).join('');
 
@@ -473,18 +499,71 @@
 
     function goPage(p) { currentPage = p; renderTable(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 
+    // ════ DELETE ════
+    async function deleteRegistro(id, nombre, fecha) {
+      const label = [nombre, fecha ? MAINTEN.formatDate(fecha) : ''].filter(Boolean).join(' — ');
+      const ok = await MAINTEN.confirmDialog(
+        `¿Eliminar el registro de mantenimiento${label ? ' de "' + label + '"' : ''}? Esta acción no se puede deshacer.`,
+        'Eliminar registro'
+      );
+      if (!ok) return;
+      const sb = MAINTEN.supabase();
+      const { error } = await sb.from('registros_mantenimiento').delete().eq('id', id);
+      if (error) { MAINTEN.showToast('Error al eliminar: ' + error.message, 'error'); return; }
+      MAINTEN.showToast('Registro eliminado', 'success');
+      await loadRegistros();
+    }
+
     // ════ CREATE ════
     function openRegistroModal() {
+      editingRegId = null;
       document.getElementById('registroForm').reset();
       document.getElementById('regFecha').value = MAINTEN.today();
       document.getElementById('regFiltroTipo').value = '';
       document.getElementById('regBuscarActivo').value = '';
       document.getElementById('regFalloGroup').style.display = 'none';
+      document.getElementById('regActivosGroup').style.display = '';
+      document.getElementById('regActivoReadonlyGroup').style.display = 'none';
+      document.getElementById('regArchivosGroup').style.display = '';
       renderActivosPicker();
       if (MAINTEN.isTecnico()) document.getElementById('regTecnico').value = MAINTEN.getCurrentProfile().id;
       regFotosFiles = [];
       document.getElementById('regFotosInput').value = '';
       document.getElementById('regFotosPreview').innerHTML = '';
+      document.querySelector('#registroModal .modal-title').textContent = 'Nuevo Registro de Mantenimiento';
+      document.getElementById('btnSaveReg').textContent = 'Guardar registro';
+      MAINTEN.openModal('registroModal');
+    }
+
+    // ════ EDIT ════
+    function editRegistro(id) {
+      const r = allRegistros.find(x => x.id === id);
+      if (!r) return;
+      editingRegId = id;
+
+      document.getElementById('registroForm').reset();
+      document.getElementById('regActivosGroup').style.display = 'none';
+      document.getElementById('regActivoReadonlyGroup').style.display = '';
+      document.getElementById('regActivoReadonlyText').textContent =
+        r.activo ? `${r.activo.codigo} — ${r.activo.nombre}` : '—';
+
+      document.getElementById('regTipo').value = r.tipo || '';
+      document.getElementById('regFecha').value = r.fecha_realizado || '';
+      document.getElementById('regTecnico').value = r.tecnico_id || '';
+      document.getElementById('regDuracion').value = r.duracion_hrs || '';
+      document.getElementById('regCosto').value = r.costo_clp || '';
+      document.getElementById('regDescripcion').value = r.descripcion_trabajo || '';
+      document.getElementById('regFallo').value = r.descripcion_fallo || '';
+      document.getElementById('regFalloGroup').style.display =
+        ['Correctivo', 'Emergencia'].includes(r.tipo) ? '' : 'none';
+
+      regFotosFiles = [];
+      document.getElementById('regFotosInput').value = '';
+      document.getElementById('regFotosPreview').innerHTML = '';
+      document.getElementById('regArchivosGroup').style.display = 'none';
+
+      document.querySelector('#registroModal .modal-title').textContent = 'Editar Registro de Mantenimiento';
+      document.getElementById('btnSaveReg').textContent = 'Guardar cambios';
       MAINTEN.openModal('registroModal');
     }
 
@@ -557,54 +636,72 @@
       const desc = document.getElementById('regDescripcion').value.trim();
       const fallo = document.getElementById('regFallo').value.trim();
 
-      if (!selectedIds.length) { MAINTEN.showToast('Selecciona al menos un activo', 'error'); return; }
+      if (!editingRegId && !selectedIds.length) { MAINTEN.showToast('Selecciona al menos un activo', 'error'); return; }
       if (!tipo) { MAINTEN.showToast('Selecciona el tipo', 'error'); return; }
       if (!fecha) { MAINTEN.showToast('La fecha es obligatoria', 'error'); return; }
       if (!tecnico_id) { MAINTEN.showToast('Selecciona un técnico', 'error'); return; }
       if (!desc || desc.length < 5) { MAINTEN.showToast('Descripción mínima de 5 caracteres', 'error'); return; }
-      if (!regFotosFiles.length) { MAINTEN.showToast('Debes adjuntar al menos un archivo adjunto', 'error'); return; }
+      if (!editingRegId && !regFotosFiles.length) { MAINTEN.showToast('Debes adjuntar al menos un archivo adjunto', 'error'); return; }
 
       btn.disabled = true; btn.textContent = 'Subiendo archivos...';
 
       try {
         const sb = MAINTEN.supabase();
-        const adjuntos = await uploadRegFotos(selectedIds[0]);
-        if (adjuntos.length === 0) {
+        const refId = editingRegId
+          ? allRegistros.find(x => x.id === editingRegId)?.activo_id || selectedIds[0]
+          : selectedIds[0];
+        const newAdjuntos = regFotosFiles.length ? await uploadRegFotos(refId) : [];
+        if (regFotosFiles.length && newAdjuntos.length === 0) {
           throw new Error('No se pudieron subir los archivos adjuntos. Verifica la conexión y los permisos del bucket "revisiones".');
         }
-        if (adjuntos.length < regFotosFiles.length) {
-          MAINTEN.showToast(`${regFotosFiles.length - adjuntos.length} archivo(s) no pudieron subirse`, 'warning');
+        if (newAdjuntos.length < regFotosFiles.length) {
+          MAINTEN.showToast(`${regFotosFiles.length - newAdjuntos.length} archivo(s) no pudieron subirse`, 'warning');
         }
 
-        btn.textContent = `Guardando ${selectedIds.length} registro${selectedIds.length > 1 ? 's' : ''}...`;
-        const records = selectedIds.map(activo_id => {
-          const activo = activosList.find(a => a.id === activo_id);
-          return {
-            empresa_id: MAINTEN.getEmpresaId(),
-            sede_id: activo?.sede_id || MAINTEN.getSedeId(),
-            activo_id, tecnico_id, tipo,
-            fecha_realizado: fecha,
+        if (editingRegId) {
+          // ── UPDATE ──
+          const existingAdj = allRegistros.find(x => x.id === editingRegId)?.adjuntos || [];
+          btn.textContent = 'Guardando cambios...';
+          const { error } = await sb.from('registros_mantenimiento').update({
+            tipo, fecha_realizado: fecha, tecnico_id,
             duracion_hrs: duracion ? parseFloat(duracion) : null,
             costo_clp: costo ? parseInt(costo) : null,
             descripcion_trabajo: desc,
             descripcion_fallo: fallo || null,
-            adjuntos
-          };
-        });
+            adjuntos: [...existingAdj, ...newAdjuntos]
+          }).eq('id', editingRegId);
+          if (error) throw error;
+          MAINTEN.showToast('Registro actualizado', 'success');
+        } else {
+          // ── INSERT ──
+          btn.textContent = `Guardando ${selectedIds.length} registro${selectedIds.length > 1 ? 's' : ''}...`;
+          const records = selectedIds.map(activo_id => {
+            const activo = activosList.find(a => a.id === activo_id);
+            return {
+              empresa_id: MAINTEN.getEmpresaId(),
+              sede_id: activo?.sede_id || MAINTEN.getSedeId(),
+              activo_id, tecnico_id, tipo,
+              fecha_realizado: fecha,
+              duracion_hrs: duracion ? parseFloat(duracion) : null,
+              costo_clp: costo ? parseInt(costo) : null,
+              descripcion_trabajo: desc,
+              descripcion_fallo: fallo || null,
+              adjuntos: newAdjuntos
+            };
+          });
+          const { error } = await sb.from('registros_mantenimiento').insert(records);
+          if (error) throw error;
+          MAINTEN.showToast(selectedIds.length > 1 ? `${selectedIds.length} registros creados` : 'Registro creado', 'success');
+        }
 
-        const { error } = await sb.from('registros_mantenimiento').insert(records);
-        if (error) throw error;
-        const msg = selectedIds.length > 1
-          ? `${selectedIds.length} registros creados`
-          : 'Registro creado';
-        MAINTEN.showToast(msg, 'success');
+        editingRegId = null;
         MAINTEN.closeModal('registroModal');
         await loadRegistros();
       } catch (err) {
         console.error(err);
         MAINTEN.showToast('Error: ' + (err.message || err), 'error');
       } finally {
-        btn.disabled = false; btn.textContent = 'Guardar registro';
+        btn.disabled = false; btn.textContent = editingRegId ? 'Guardar cambios' : 'Guardar registro';
       }
     }
 

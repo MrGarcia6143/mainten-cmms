@@ -6,13 +6,6 @@
   <title>MAINTEN — Dashboard</title>
   <link rel="stylesheet" href="css/main.css">
   <style>
-    /* Dashboard header bar */
-    .dash-header {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 24px; flex-wrap: wrap; gap: 12px;
-    }
-    .dash-header h1 { font-size: 22px; font-weight: 700; }
-    .dash-header .subtitle { font-size: 13px; color: var(--text-2); margin-top: 2px; }
     .dash-header-right { display: flex; align-items: center; gap: 12px; }
     .dash-welcome { font-size: 14px; color: var(--text-1); }
     .dash-welcome strong { font-weight: 600; }
@@ -24,7 +17,9 @@
       gap: 16px;
     }
     .dash-grid .span-3  { grid-column: span 3; }
+    .dash-grid .span-3  { grid-column: span 3; }
     .dash-grid .span-4  { grid-column: span 4; }
+    .dash-grid .span-5  { grid-column: span 5; }
     .dash-grid .span-6  { grid-column: span 6; }
     .dash-grid .span-8  { grid-column: span 8; }
     .dash-grid .span-12 { grid-column: span 12; }
@@ -32,10 +27,11 @@
     @media (max-width: 1200px) {
       .dash-grid .span-3 { grid-column: span 6; }
       .dash-grid .span-4 { grid-column: span 6; }
+      .dash-grid .span-5 { grid-column: span 6; }
       .dash-grid .span-8 { grid-column: span 12; }
     }
     @media (max-width: 768px) {
-      .dash-grid .span-3, .dash-grid .span-4, .dash-grid .span-6 { grid-column: span 12; }
+      .dash-grid .span-3, .dash-grid .span-4, .dash-grid .span-5, .dash-grid .span-6 { grid-column: span 12; }
     }
 
     /* Donut */
@@ -169,18 +165,22 @@
     <main class="main-content">
 
       <!-- Header -->
-      <div class="dash-header">
+      <div class="page-header">
         <div>
           <h1>Dashboard</h1>
           <p class="subtitle" id="dashSubtitle">Cargando...</p>
         </div>
         <div class="dash-header-right">
+          <select class="sede-selector" id="yearSelector"></select>
           <select class="sede-selector hidden" id="sedeSelector"><option value="">Todas las sedes</option></select>
           <div class="dash-welcome" id="dashWelcome"></div>
         </div>
       </div>
 
       <!-- KPI Row -->
+      <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:10px;">
+        <h3 style="font-size:15px;font-weight:700;color:var(--text-1);">Resumen Operacional</h3>
+      </div>
       <div class="kpi-grid" id="kpiGrid">
         <div class="kpi-card"><div class="skeleton" style="width:100%; height:50px;"></div></div>
         <div class="kpi-card"><div class="skeleton" style="width:100%; height:50px;"></div></div>
@@ -204,6 +204,7 @@
   <script src="js/config.js"></script>
   <script src="js/supabase-client.js"></script>
   <script src="js/auth.js"></script>
+  <script src="js/plan.js"></script>
   <script src="js/nav.js"></script>
   <script src="js/utils.js"></script>
 
@@ -211,12 +212,23 @@
     let profile = null;
     let sedes = [];
     let _drawerData = {};
+    let _monthChartData = [];
+    let _selectedYear = new Date().getFullYear();
 
     MAINTEN.initPage({ navId: 'dashboard' }).then(async (res) => {
       if (!res.profile) return;
       profile = res.profile;
 
       sedes = await MAINTEN.loadSedes();
+
+      // Year selector
+      const yearSel = document.getElementById('yearSelector');
+      const now = new Date().getFullYear();
+      for (let y = now; y >= now - 4; y--) {
+        yearSel.innerHTML += `<option value="${y}">${y}</option>`;
+      }
+      yearSel.value = _selectedYear;
+      yearSel.addEventListener('change', () => { _selectedYear = parseInt(yearSel.value); loadDashboard(); });
 
       // Welcome
       const hora = new Date().getHours();
@@ -250,7 +262,9 @@
 
         // Parallel queries
         const twoWeeksAgo = new Date(Date.now() - 14 * 86400000).toISOString();
-        const [activosRes, otRes, cumplRes, estadoRes, tiposRes, rankRes, completadasRes] = await Promise.race([
+        const yearStart = `${_selectedYear}-01-01`;
+        const yearEnd   = `${_selectedYear}-12-31`;
+        const [activosRes, otRes, cumplRes, estadoRes, tiposRes, rankRes, completadasRes, monthlyRes, tipoEstadoRes] = await Promise.race([
           Promise.all([
             sb.from('activos').select('id, estado, tipo_activo_id, sede_id, criticidad, created_at').eq('estado', 'Activo'),
             sb.from('ordenes_trabajo').select('id, estado, tipo, prioridad, fecha_programada, fecha_vencimiento, tecnico_id, sede_id, completada_con_retraso, dias_retraso, activo:activos(codigo, nombre)')
@@ -258,10 +272,12 @@
             sb.from('v_cumplimiento_sede').select('*'),
             sb.from('v_estado_activos').select('id, codigo, nombre, tipo_activo_nombre, frecuencia_nombre, proxima_mantencion, esta_atrasado, dias_diferencia, sede_id')
               .eq('estado', 'Activo').eq('esta_atrasado', true).order('dias_diferencia', { ascending: false }).limit(10),
-            sb.from('tipos_activo').select('id, nombre'),
+            sb.from('tipos_activo').select('id, nombre, categoria'),
             sb.from('v_ranking_sedes').select('*'),
             sb.from('ordenes_trabajo').select('id, fecha_completada, sede_id')
-              .eq('estado', 'Completada').gte('fecha_completada', twoWeeksAgo)
+              .eq('estado', 'Completada').gte('fecha_completada', twoWeeksAgo),
+            sb.from('registros_mantenimiento').select('id, fecha_realizado, sede_id, costo_clp, activo_id, activo:activos(nombre, tipo_activo_id)').gte('fecha_realizado', yearStart).lte('fecha_realizado', yearEnd),
+            sb.from('v_estado_activos').select('tipo_activo_nombre, esta_atrasado, sede_id, dias_intervalo').eq('estado', 'Activo')
           ]),
           _timeoutP
         ]);
@@ -273,6 +289,8 @@
         let tiposActivo = tiposRes.data || [];
         let ranking = rankRes.data || [];
         let completadas = completadasRes.data || [];
+        let monthlyRegistros = monthlyRes.data || [];
+        let tipoEstado = tipoEstadoRes.data || [];
 
         // Filter by sede
         if (sedeFilter) {
@@ -282,10 +300,12 @@
           atrasados = atrasados.filter(a => a.sede_id === sedeFilter);
           ranking = ranking.filter(r => r.sede_id === sedeFilter);
           completadas = completadas.filter(o => o.sede_id === sedeFilter);
+          monthlyRegistros = monthlyRegistros.filter(r => r.sede_id === sedeFilter);
+          tipoEstado = tipoEstado.filter(t => t.sede_id === sedeFilter);
         }
 
         renderKPIs(activos, ots, cumplimiento, completadas);
-        renderDashGrid(activos, ots, cumplimiento, atrasados, tiposActivo, ranking);
+        renderDashGrid(activos, ots, cumplimiento, atrasados, tiposActivo, ranking, monthlyRegistros, tipoEstado);
 
       } catch (err) {
         console.error('Dashboard error:', err);
@@ -298,7 +318,7 @@
     }
 
     // ── Sparkline helpers ──
-    function buildSparkline(values, strokeColor, width=80, height=30) {
+    function buildSparkline(values, strokeColor, width=70, height=22) {
       if (!values || values.length < 2) return '';
       const min = Math.min(...values);
       const max = Math.max(...values);
@@ -390,7 +410,7 @@
       const vencTrend  = groupByWeek(otVencidas, 'fecha_programada');
       const cumplTrend = groupByWeek(completadas, 'fecha_completada').some(v => v > 0)
         ? groupByWeek(completadas, 'fecha_completada')
-        : simulateTrend(Number(avgCumpl));
+        : Array(7).fill(Number(avgCumpl));
 
       const actDelta   = hasActTrend ? weekDeltaText(activos, 'created_at') : { text: 'activos registrados', dir: 'neutral' };
       const pendDelta  = weekDeltaText(otPendientes, 'fecha_programada');
@@ -422,24 +442,24 @@
           cls: 'blue', color: '#3b82f6',
           icon: `<rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>`,
           value: totalActivos, label: 'Activos Totales',
-          trend: actDelta, spark: hasActTrend ? actTrend : simulateTrend(totalActivos)
+          trend: actDelta, spark: hasActTrend ? actTrend : Array(7).fill(totalActivos)
         },
         {
           cls: 'amber', color: '#f59e0b',
           icon: `<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>`,
-          value: otPendientes.length, label: 'Pendientes',
+          value: otPendientes.length, label: 'OTs Pendientes',
           trend: pendDelta, spark: pendTrend
         },
         {
           cls: 'primary', color: '#22c55e',
           icon: `<polygon points="5 3 19 12 5 21 5 3"/>`,
-          value: otEnCurso.length, label: 'En Curso',
+          value: otEnCurso.length, label: 'OTs en Curso',
           trend: cursoDelta, spark: cursoTrend
         },
         {
           cls: 'red', color: '#ef4444',
           icon: `<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>`,
-          value: otVencidas.length, label: 'Vencidas',
+          value: otVencidas.length, label: 'OTs Vencidas',
           trend: vencDelta, spark: vencTrend
         },
         {
@@ -452,208 +472,479 @@
       ];
 
       document.getElementById('kpiGrid').innerHTML = kpis.map(k => `
-        <div class="kpi-card">
-          <div class="kpi-top">
+        <div class="kpi-card" style="border-top:3px solid ${k.color};">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <span style="font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-2);">${k.label}</span>
             <div class="kpi-icon ${k.cls}">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${k.icon}</svg>
-            </div>
-            <div class="kpi-data">
-              <div class="kpi-value"${k.valueStyle ? ` style="${k.valueStyle}"` : ''}>${k.value}</div>
-              <div class="kpi-label">${k.label}</div>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${k.icon}</svg>
             </div>
           </div>
+          <div class="kpi-value"${k.valueStyle ? ` style="${k.valueStyle}"` : ''}>${k.value}</div>
           <div class="kpi-bottom">
-            <span class="kpi-trend ${k.trend.dir}">${k.trend.text}</span>
+            <span class="kpi-trend ${k.trend.dir}">${k.trend.dir === 'up' ? '↑ ' : k.trend.dir === 'down' ? '↓ ' : ''}${k.trend.text}</span>
             <div class="kpi-sparkline">${buildSparkline(k.spark, k.color)}</div>
           </div>
         </div>
       `).join('');
     }
 
-    function renderDashGrid(activos, ots, cumplimiento, atrasados, tiposActivo, ranking) {
+    // ── Gráfico mensual dual-eje (SVG) ──
+    // Esperadas acumuladas calculadas por frecuencia de cada activo
+    function buildMonthlyChart(registros, tipoEstado, year = new Date().getFullYear()) {
+      const months = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+      const curMonth = year < new Date().getFullYear() ? 11 : new Date().getMonth();
+
+      // Días acumulados al fin de cada mes
+      const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+      const daysInMonth = [31, isLeap?29:28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+      const cumDays = daysInMonth.reduce((acc, d) => {
+        acc.push((acc.length ? acc[acc.length-1] : 0) + d);
+        return acc;
+      }, []);
+
+      // Realizadas por mes → acumuladas
+      const realizadasMes = Array(12).fill(0);
+      registros.forEach(r => {
+        if (r.fecha_realizado) realizadasMes[new Date(r.fecha_realizado).getMonth()]++;
+      });
+      const cumRealizadas = realizadasMes.reduce((acc, v) => {
+        acc.push((acc.length ? acc[acc.length-1] : 0) + v);
+        return acc;
+      }, []).slice(0, curMonth + 1);
+
+      // Esperadas acumuladas por mes: ∑ FLOOR(días / dias_intervalo) por activo
+      const activosFreq = tipoEstado.filter(t => t.dias_intervalo > 0);
+      const cumEsperadas = cumDays.slice(0, curMonth + 1).map(days =>
+        activosFreq.reduce((sum, a) => sum + Math.floor(days / a.dias_intervalo), 0)
+      );
+
+      // % cumplimiento acumulado por mes
+      const cumplPct = cumRealizadas.map((r, i) => {
+        const e = cumEsperadas[i] || 0;
+        return e > 0 ? Math.min(Math.round((r / e) * 100), 100) : 0;
+      });
+
+      const lbls = months.slice(0, curMonth + 1);
+      const W = 440, H = 210, pL = 32, pR = 44, pT = 16, pB = 32;
+      const cW = W - pL - pR, cH = H - pT - pB;
+      const n = lbls.length;
+
+      const xPos = i => pL + (n > 1 ? (i / (n - 1)) * cW : cW / 2);
+      const yPct = v => pT + cH - (Math.max(0, Math.min(v, 100)) / 100) * cH;
+
+      // Eje izquierdo: cantidades (realizadas + esperadas en su escala)
+      const maxCount = Math.max(...cumRealizadas, ...cumEsperadas, 1);
+      const yCount = v => pT + cH - (v / maxCount) * cH;
+
+      const buildPath = (values, yFn) => {
+        const pts = values.map((v, i) => ({ x: xPos(i), y: yFn(v) }));
+        if (pts.length < 2) return { path: '', area: '', pts };
+        let p = `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+        for (let i = 1; i < pts.length; i++) {
+          const a = pts[i-1], b = pts[i], mx = ((a.x+b.x)/2).toFixed(1);
+          p += ` C${mx},${a.y.toFixed(1)} ${mx},${b.y.toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}`;
+        }
+        const area = p + ` L${pts[pts.length-1].x.toFixed(1)},${pT+cH} L${pts[0].x.toFixed(1)},${pT+cH}Z`;
+        return { path: p, area, pts };
+      };
+
+      const rLine = buildPath(cumRealizadas, yCount);
+      const eLine = buildPath(cumEsperadas, yCount);
+      const cLine = buildPath(cumplPct, yPct);
+
+      // Gap entre esperadas y realizadas (área roja)
+      const gapPath = (() => {
+        if (cumEsperadas.length < 2) return '';
+        const ptsE = cumEsperadas.map((v, i) => ({ x: xPos(i), y: yCount(v) }));
+        const ptsR = cumRealizadas.map((v, i) => ({ x: xPos(i), y: yCount(v) }));
+        let top = `M${ptsE[0].x.toFixed(1)},${ptsE[0].y.toFixed(1)}`;
+        for (let i = 1; i < ptsE.length; i++) {
+          const a = ptsE[i-1], b = ptsE[i], mx = ((a.x+b.x)/2).toFixed(1);
+          top += ` C${mx},${a.y.toFixed(1)} ${mx},${b.y.toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}`;
+        }
+        let bot = '';
+        for (let i = ptsR.length - 1; i >= 0; i--) {
+          bot += ` L${ptsR[i].x.toFixed(1)},${ptsR[i].y.toFixed(1)}`;
+        }
+        return top + bot + 'Z';
+      })();
+
+      // Paleta oscura tipo navy/índigo
+      const C_REAL  = '#1e3a8a'; // navy azul oscuro — realizadas
+      const C_ESP   = '#4338ca'; // índigo oscuro — esperadas
+      const C_CUMPL = '#065f46'; // verde oscuro — % cumplimiento
+      const gid  = 'mc' + (Math.random()*1e9|0);
+      const gid2 = 'mg' + (Math.random()*1e9|0);
+      const gid3 = 'mk' + (Math.random()*1e9|0);
+
+      const yGrid = [0, 0.5, 1].map(f => {
+        const y = (pT + cH - f * cH).toFixed(1);
+        return `<line x1="${pL}" y1="${y}" x2="${W-pR}" y2="${y}" stroke="var(--border)" stroke-width="0.5" stroke-dasharray="3"/>
+                <text x="${pL-4}" y="${(parseFloat(y)+3).toFixed(1)}" text-anchor="end" font-size="8" fill="var(--text-3)">${Math.round(f*maxCount)}</text>`;
+      }).join('');
+
+      const yRight = [0, 50, 100].map(pct => {
+        const y = (pT + cH - (pct/100)*cH).toFixed(1);
+        return `<text x="${W-pR+4}" y="${(parseFloat(y)+3).toFixed(1)}" text-anchor="start" font-size="8" fill="${C_CUMPL}">${pct}%</text>`;
+      }).join('');
+
+      const labels = lbls.map((m, i) =>
+        `<text x="${xPos(i).toFixed(1)}" y="${H-6}" text-anchor="middle" font-size="8.5" fill="var(--text-3)">${m}</text>`
+      ).join('');
+
+      const dots = (pts, fill) => (pts||[]).map(p =>
+        `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="${fill}" stroke="white" stroke-width="1.5"/>`
+      ).join('');
+
+      _monthChartData = lbls.map((m, i) => ({
+        label: m, x: xPos(i),
+        realizadas: cumRealizadas[i] || 0,
+        esperadas: cumEsperadas[i] || 0,
+        pct: cumplPct[i] || 0
+      }));
+
+      return `<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" id="monthChartSvg" style="cursor:crosshair;display:block;" onmousemove="monthChartHover(event)" onmouseleave="hideMonthTooltip()">
+        <defs>
+          <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${C_REAL}" stop-opacity="0.2"/>
+            <stop offset="100%" stop-color="${C_REAL}" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="${gid2}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${C_ESP}" stop-opacity="0.13"/>
+            <stop offset="100%" stop-color="${C_ESP}" stop-opacity="0.03"/>
+          </linearGradient>
+          <linearGradient id="${gid3}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${C_ESP}" stop-opacity="0.08"/>
+            <stop offset="100%" stop-color="${C_ESP}" stop-opacity="0.02"/>
+          </linearGradient>
+        </defs>
+        ${yGrid}
+        <line x1="${W-pR}" y1="${pT}" x2="${W-pR}" y2="${pT+cH}" stroke="var(--border-light)" stroke-width="1"/>
+        ${yRight}
+        ${gapPath ? `<path d="${gapPath}" fill="url(#${gid3})"/>` : ''}
+        ${eLine.area ? `<path d="${eLine.area}" fill="url(#${gid2})"/>` : ''}
+        ${rLine.area ? `<path d="${rLine.area}" fill="url(#${gid})"/>` : ''}
+        ${eLine.path ? `<path d="${eLine.path}" stroke="${C_ESP}" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+        ${rLine.path ? `<path d="${rLine.path}" stroke="${C_REAL}" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+        ${dots(rLine.pts, C_REAL)}
+        ${dots(eLine.pts, C_ESP)}
+        ${cLine.path ? `<path d="${cLine.path}" stroke="${C_CUMPL}" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-dasharray="4,2"/>` : ''}
+        ${dots(cLine.pts, C_CUMPL)}
+        ${labels}
+        <line id="monthChartCursor" x1="0" y1="${pT}" x2="0" y2="${pT+cH}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,2" style="display:none;pointer-events:none;"/>
+      </svg>
+      <div style="display:flex;gap:14px;margin-top:6px;justify-content:center;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-2);">
+          <span style="width:18px;height:3px;background:${C_REAL};display:inline-block;border-radius:2px;"></span>Realizadas
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-2);">
+          <span style="width:18px;height:3px;background:${C_ESP};display:inline-block;border-radius:2px;"></span>Esperadas
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-2);">
+          <span style="width:8px;height:8px;background:${C_CUMPL};display:inline-block;border-radius:50%;"></span>% Cumpl.
+        </div>
+      </div>`;
+    }
+
+    // ── Auto-mapeo tipo → especialidad (fallback hasta que se configure la BD) ──
+    function _getEspecialidad(nombre, categoriaDB) {
+      if (categoriaDB) return categoriaDB;
+      const n = (nombre || '').toLowerCase();
+      if (/ascensor|montacargas|escalera mecán/i.test(n)) return 'Transporte Vertical';
+      if (/bomba|cisterna|presión|potable|motobomba|planta.*trat|riego|sanitari/i.test(n)) return 'Sanitaria';
+      if (/extintor|incendio|cortafuego|rociador|boca.*incendio/i.test(n)) return 'Redes de Incendio';
+      if (/tablero|generador|ups|transform|luminaria|eléctric|electr|batería/i.test(n)) return 'Eléctrica';
+      if (/aire|hvac|climat|caldera|chiller|fan coil|ventil|compresor/i.test(n)) return 'Climatización';
+      return 'Infraestructura';
+    }
+
+    // ── Donut pequeño por tipo ──
+    function buildMiniDonut(pct, color, size=70) {
+      const r = 21, circ = 2*Math.PI*r;
+      const dash = (Math.min(pct,100)/100)*circ;
+      return `<div style="position:relative;width:${size}px;height:${size}px;flex-shrink:0;">
+        <svg width="${size}" height="${size}" viewBox="0 0 50 50" style="transform:rotate(-90deg)">
+          <circle cx="25" cy="25" r="${r}" fill="none" stroke="var(--border)" stroke-width="7"/>
+          <circle cx="25" cy="25" r="${r}" fill="none" stroke="${color}" stroke-width="7"
+            stroke-dasharray="${dash.toFixed(1)} ${(circ-dash).toFixed(1)}" stroke-linecap="round"/>
+        </svg>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:${color};">${pct}%</div>
+      </div>`;
+    }
+
+    // ── Sección de Costos ──
+    function buildCostSection(costsData, tiposActivo) {
+      const year = _selectedYear;
+      const curMonth = year < new Date().getFullYear() ? 11 : new Date().getMonth();
+      const months = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+
+      if (!costsData.length) {
+        return `<div class="span-12" style="border-top:2px solid var(--border);padding-top:16px;color:var(--text-3);font-size:13px;text-align:center;">
+          Sin registros de costo en ${year}</div>`;
+      }
+
+      const totalGasto = costsData.reduce((s, r) => s + (Number(r.costo_clp) || 0), 0);
+      const regCount = costsData.length;
+      const uniqueActivos = new Set(costsData.map(r => r.activo_id)).size;
+
+      // Agrupar por activo
+      const byActivo = {};
+      costsData.forEach(r => {
+        const id = r.activo_id;
+        if (!byActivo[id]) byActivo[id] = { nombre: r.activo?.nombre || '—', total: 0 };
+        byActivo[id].total += Number(r.costo_clp) || 0;
+      });
+      const activosRanked = Object.values(byActivo).sort((a, b) => b.total - a.total);
+      const mayorGasto = activosRanked[0] || null;
+
+      // Gastos por mes
+      const gastosPorMes = Array(12).fill(0);
+      costsData.forEach(r => {
+        if (r.fecha_realizado) gastosPorMes[new Date(r.fecha_realizado).getMonth()] += Number(r.costo_clp) || 0;
+      });
+      const maxGasto = Math.max(...gastosPorMes, 1);
+
+      // Distribución por tipo
+      const byTipo = {};
+      costsData.forEach(r => {
+        const tipo = tiposActivo.find(t => t.id === r.activo?.tipo_activo_id);
+        const nombre = tipo?.nombre || 'Sin tipo';
+        if (!byTipo[nombre]) byTipo[nombre] = 0;
+        byTipo[nombre] += Number(r.costo_clp) || 0;
+      });
+      const tipoAll = Object.entries(byTipo).sort((a, b) => b[1] - a[1]);
+      const tipoRanked = tipoAll.slice(0, 5);
+      const tipoColors = ['#3b82f6','#22c55e','#f59e0b','#ef4444','#8b5cf6'];
+
+      // Guardar para drawer
+      _drawerData.activosCosto = activosRanked;
+      _drawerData.tiposCosto = tipoAll;
+      _drawerData.totalGastoCosto = totalGasto;
+
+      // Gráfico de barras mensual (HTML/CSS)
+      const barChartHTML = `<div style="display:flex;align-items:flex-end;gap:3px;height:128px;padding:0 4px 24px;position:relative;">
+        ${months.map((m, i) => {
+          const val = gastosPorMes[i];
+          const isFuture = i > curMonth;
+          const hPct = val > 0 ? Math.max((val / maxGasto * 100), 4) : (isFuture ? 14 : 0);
+          const color = isFuture ? '#e2e8f0' : val > 0 ? '#3b82f6' : '#e2e8f0';
+          return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:0;">
+            <div style="font-size:7.5px;color:var(--text-2);text-align:center;line-height:1.2;margin-bottom:3px;height:18px;display:flex;align-items:flex-end;justify-content:center;">
+              ${val > 0 ? MAINTEN.formatCLP(val) : ''}
+            </div>
+            <div style="width:100%;background:${color};border-radius:3px 3px 0 0;height:${hPct}%;min-height:${val > 0 || isFuture ? '4px' : '0'};"></div>
+            <div style="position:absolute;bottom:0;font-size:9px;color:var(--text-3);margin-top:4px;left:${(i/12*100).toFixed(1)}%;width:${(1/12*100).toFixed(1)}%;text-align:center;">${m}</div>
+          </div>`;
+        }).join('')}
+      </div>`;
+
+      // Barras horizontales — activos
+      const maxActivo = activosRanked[0]?.total || 1;
+      const activosHTML = activosRanked.slice(0, 5).map(a => {
+        const pct = (a.total / maxActivo * 100).toFixed(0);
+        return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:11px;">
+          <div style="width:145px;font-size:12px;color:var(--text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0;" title="${MAINTEN.escapeHtml(a.nombre)}">${MAINTEN.escapeHtml(a.nombre)}</div>
+          <div style="flex:1;height:18px;background:var(--border);border-radius:3px;overflow:hidden;">
+            <div style="width:${pct}%;height:100%;background:#3b82f6;border-radius:3px;transition:width 600ms ease;"></div>
+          </div>
+          <div style="width:80px;text-align:right;font-size:12px;font-weight:600;flex-shrink:0;">${MAINTEN.formatCLP(a.total)}</div>
+        </div>`;
+      }).join('');
+
+      // Barras horizontales — tipos
+      const tipoHTML = tipoRanked.map(([nombre, total], i) => {
+        const pct = (total / totalGasto * 100).toFixed(1);
+        const color = tipoColors[i % tipoColors.length];
+        return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:11px;">
+          <div style="width:110px;font-size:12px;color:var(--text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0;">${MAINTEN.escapeHtml(nombre)}</div>
+          <div style="flex:1;height:22px;background:var(--border);border-radius:3px;overflow:hidden;">
+            <div style="width:${pct}%;height:100%;background:${color};border-radius:3px;display:flex;align-items:center;padding-left:7px;min-width:32px;transition:width 600ms ease;">
+              <span style="font-size:10px;font-weight:700;color:#fff;">${pct}%</span>
+            </div>
+          </div>
+          <div style="width:40px;text-align:right;font-size:12px;color:var(--text-2);flex-shrink:0;">${pct}%</div>
+        </div>`;
+      }).join('');
+
+      return `
+        <!-- Divisor -->
+        <div class="span-12" style="border-top:2px solid var(--border);margin-top:4px;margin-bottom:-4px;"></div>
+        <div class="span-12" style="display:flex;align-items:baseline;gap:10px;margin-bottom:-4px;">
+          <h3 style="font-size:15px;font-weight:700;color:var(--text-1);">Análisis de Costos</h3>
+          <span style="font-size:12px;color:var(--text-3);">${year}</span>
+        </div>
+
+        <!-- Mini KPIs -->
+        <div class="card span-3" style="border-top:3px solid #3b82f6;">
+          <div style="font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-2);margin-bottom:6px;">Gasto Total</div>
+          <div style="font-size:20px;font-weight:700;font-family:var(--font-mono);">${MAINTEN.formatCLP(totalGasto)}</div>
+          <div style="font-size:11px;color:var(--text-3);margin-top:3px;">en ${regCount} registro${regCount !== 1 ? 's' : ''}</div>
+        </div>
+        <div class="card span-3" style="border-top:3px solid #f59e0b;">
+          <div style="font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-2);margin-bottom:6px;">Registros con Costo</div>
+          <div style="font-size:20px;font-weight:700;font-family:var(--font-mono);">${regCount}</div>
+          <div style="font-size:11px;color:var(--text-3);margin-top:3px;">${year}</div>
+        </div>
+        <div class="card span-3" style="border-top:3px solid #22c55e;">
+          <div style="font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-2);margin-bottom:6px;">Activos con Gasto</div>
+          <div style="font-size:20px;font-weight:700;font-family:var(--font-mono);">${uniqueActivos}</div>
+          <div style="font-size:11px;color:var(--text-3);margin-top:3px;">activos distintos</div>
+        </div>
+        <div class="card span-3" style="border-top:3px solid #8b5cf6;">
+          <div style="font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-2);margin-bottom:6px;">Mayor Gasto (Activo)</div>
+          <div style="font-size:20px;font-weight:700;font-family:var(--font-mono);">${mayorGasto ? MAINTEN.formatCLP(mayorGasto.total) : '—'}</div>
+          <div style="font-size:11px;color:var(--text-3);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${mayorGasto ? MAINTEN.escapeHtml(mayorGasto.nombre) : ''}">${mayorGasto ? MAINTEN.escapeHtml(mayorGasto.nombre) : ''}</div>
+        </div>
+
+        <!-- Gráfico mensual -->
+        <div class="card span-12">
+          <div class="card-header"><h3 class="card-title">Desglose de Gastos por Mes</h3></div>
+          ${barChartHTML}
+        </div>
+
+        <!-- Activos + Distribución -->
+        <div class="card span-6">
+          <div class="card-header"><h3 class="card-title">Activos con mayor inversión</h3></div>
+          <div style="padding:8px 0 0;">${activosHTML || '<p class="text-muted text-sm">Sin datos</p>'}</div>
+          ${activosRanked.length > 5 ? `<a class="card-link" onclick="openDrawer('activosCosto')" href="javascript:void(0)">Ver todos (${activosRanked.length}) <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>` : ''}
+        </div>
+        <div class="card span-6">
+          <div class="card-header"><h3 class="card-title">Distribución por tipo de activo</h3></div>
+          <div style="padding:8px 0 0;">${tipoHTML || '<p class="text-muted text-sm">Sin datos</p>'}</div>
+          ${tipoAll.length > 5 ? `<a class="card-link" onclick="openDrawer('tiposCosto')" href="javascript:void(0)">Ver todos (${tipoAll.length}) <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>` : ''}
+        </div>`;
+    }
+
+    function renderDashGrid(activos, ots, cumplimiento, atrasados, tiposActivo, ranking, monthlyRegistros, tipoEstado) {
       _drawerData = { ots, atrasados, cumplimiento, ranking };
       const grid = document.getElementById('dashGrid');
 
-      // ── OT por estado (donut) ──
-      const estados = [
-        { label: 'Pendiente', count: ots.filter(o => o.estado === 'Pendiente').length, color: 'var(--warning)' },
-        { label: 'En curso', count: ots.filter(o => o.estado === 'En curso').length, color: 'var(--info)' },
-        { label: 'Vencida', count: ots.filter(o => o.estado === 'Vencida').length, color: 'var(--danger)' },
-      ].filter(e => e.count > 0);
-      const totalOT = estados.reduce((s, e) => s + e.count, 0);
-
-      let donutHTML = '';
-      if (totalOT > 0) {
-        let offset = 0;
-        const segs = estados.map(e => {
-          const pct = (e.count / totalOT) * 100;
-          const s = `<circle r="15.9" cx="20" cy="20" fill="transparent" stroke="${e.color}" stroke-width="6" stroke-dasharray="${pct} ${100-pct}" stroke-dashoffset="${-offset}"/>`;
-          offset += pct;
-          return s;
-        });
-        donutHTML = `<div class="donut-wrap">
-          <div style="position:relative;">
-            <svg class="donut-svg" viewBox="0 0 40 40">${segs.join('')}</svg>
-            <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;">
-              <div class="donut-center">${totalOT}</div>
-              <div class="donut-center-label">Abiertas</div>
-            </div>
-          </div>
-          <div class="donut-legend">${estados.map(e => `
-            <div class="donut-legend-item">
-              <span class="donut-legend-dot" style="background:${e.color};"></span>
-              ${e.label}
-              <span class="donut-legend-value">${e.count}</span>
-            </div>`).join('')}
-          </div>
-        </div>`;
-      } else {
-        donutHTML = '<p class="text-muted" style="text-align:center; padding:24px 0;">No hay órdenes abiertas</p>';
-      }
+      // ── Ranking Sedes (solo Corporate) ──
+      const rankingHTML = !MAINTEN.canDo('canMultiSedeRanking')
+        ? MAINTEN.planLockedCard('canMultiSedeRanking', 'Ranking Multi-Sede')
+        : ranking.length > 1
+        ? ranking.sort((a,b) => a.ranking - b.ranking).slice(0,5).map((r,i) => `
+            <div class="list-item">
+              <div style="width:24px;height:24px;border-radius:50%;background:${i===0?'var(--success)':i===1?'var(--warning)':'var(--bg)'};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:${i<2?'#fff':'var(--text-2)'};flex-shrink:0;">${r.ranking}</div>
+              <div class="list-item-content">
+                <div class="list-item-title">${MAINTEN.escapeHtml(r.sede_nombre)}</div>
+                <div class="list-item-sub">${r.total_activos} activos · ${r.activos_atrasados} atrasados</div>
+              </div>
+              <div class="list-item-date" style="color:${MAINTEN.semaphoreColor(r.pct_cumplimiento)}">${MAINTEN.formatPercent(r.pct_cumplimiento)}</div>
+            </div>`).join('') +
+          `<a class="card-link" onclick="openDrawer('ranking')" href="javascript:void(0)">Ver ranking completo <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>`
+        : '<p class="text-muted text-sm" style="padding:16px 0;text-align:center;">Una sola sede</p>';
 
       // ── Próximas OTs ──
-      const proximas = ots
-        .filter(o => o.estado === 'Pendiente')
-        .sort((a, b) => new Date(a.fecha_programada) - new Date(b.fecha_programada))
-        .slice(0, 5);
-
-      let proximasHTML = proximas.length > 0
+      const proximas = ots.filter(o => o.estado === 'Pendiente')
+        .sort((a,b) => new Date(a.fecha_programada) - new Date(b.fecha_programada)).slice(0, 6);
+      const proximasHTML = proximas.length > 0
         ? proximas.map(o => `<div class="list-item">
             <div class="list-item-icon" style="background:var(--warning);"></div>
             <div class="list-item-content">
-              <div class="list-item-title">${o.activo ? MAINTEN.escapeHtml(o.activo.nombre) : MAINTEN.escapeHtml(o.titulo)}</div>
-              <div class="list-item-sub">${o.activo ? MAINTEN.escapeHtml(o.activo.codigo) + ' · ' : ''}${o.tipo}</div>
+              <div class="list-item-title">${MAINTEN.escapeHtml(o.activo?.nombre || o.titulo)}</div>
+              <div class="list-item-sub">${o.activo ? MAINTEN.escapeHtml(o.activo.codigo) + ' · ' : ''}${o.tipo || ''}</div>
             </div>
             <div class="list-item-date">${MAINTEN.formatDateShort(o.fecha_programada)}</div>
-          </div>`).join('')
-        : '<p class="text-muted text-sm" style="padding:16px 0; text-align:center;">Sin OTs pendientes</p>';
+          </div>`).join('') +
+          `<a class="card-link" onclick="openDrawer('ots')" href="javascript:void(0)">Ver todas <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>`
+        : '<p class="text-muted text-sm" style="padding:16px 0;text-align:center;">Sin OTs pendientes</p>';
 
-      // ── Atrasados ──
-      let atrasadosHTML = atrasados.length > 0
-        ? atrasados.slice(0, 5).map(a => `<div class="list-item">
+      // ── Pie charts por ESPECIALIDAD (agrupando tipos) ──
+      const espColors = {
+        'Transporte Vertical': '#22c55e',
+        'Sanitaria':           '#3b82f6',
+        'Redes de Incendio':   'var(--danger)',
+        'Eléctrica':           'var(--warning)',
+        'Climatización':       '#8b5cf6',
+        'Infraestructura':     '#92400e',
+      };
+      // Construir lookup tipo → especialidad usando tiposActivo (que tiene categoria)
+      const tipoToEsp = {};
+      tiposActivo.forEach(t => { tipoToEsp[t.nombre] = _getEspecialidad(t.nombre, t.categoria); });
+
+      const espMap = {};
+      tipoEstado.forEach(t => {
+        if (!t.tipo_activo_nombre) return;
+        const esp = tipoToEsp[t.tipo_activo_nombre] || _getEspecialidad(t.tipo_activo_nombre, null);
+        if (!espMap[esp]) espMap[esp] = { total: 0, atrasados: 0 };
+        espMap[esp].total++;
+        if (t.esta_atrasado) espMap[esp].atrasados++;
+      });
+      const espData = Object.entries(espMap).filter(([,v]) => v.total > 0)
+        .sort((a, b) => a[0].localeCompare(b[0]));
+      const fallbackColors = ['var(--info)','var(--warning)','var(--danger)','#8b5cf6','#0d9488','#f97316'];
+      const piesHTML = espData.length > 0
+        ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:20px;padding:8px 0;">
+            ${espData.map(([nombre, v], i) => {
+              const realizados = v.total - v.atrasados;
+              const pct = Math.round((realizados / v.total) * 100);
+              const col = espColors[nombre] || fallbackColors[i % fallbackColors.length];
+              return `<div style="display:flex;align-items:center;gap:14px;">
+                ${buildMiniDonut(pct, col)}
+                <div>
+                  <div style="font-size:14px;font-weight:600;color:var(--text-1);line-height:1.3;">${MAINTEN.escapeHtml(nombre)}</div>
+                  <div style="font-size:12px;color:var(--text-3);margin-top:3px;">${realizados} al día · ${v.atrasados} atras.</div>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>`
+        : '<p class="text-muted text-sm" style="padding:16px 0;text-align:center;">Sin datos de especialidad</p>';
+
+      // ── Gráfico mensual ──
+      const totalMonth = monthlyRegistros.length;
+      const monthChart = buildMonthlyChart(monthlyRegistros, tipoEstado, _selectedYear);
+
+      // ── Activos Atrasados ──
+      const atrasadosHTML = atrasados.length > 0
+        ? atrasados.slice(0,7).map(a => `<div class="list-item">
             <div class="list-item-icon" style="background:var(--danger);"></div>
             <div class="list-item-content">
               <div class="list-item-title">${MAINTEN.escapeHtml(a.nombre)}</div>
               <div class="list-item-sub">${MAINTEN.escapeHtml(a.codigo)} · ${a.frecuencia_nombre}</div>
             </div>
             <div class="list-item-date text-danger">${a.dias_diferencia > 0 ? '+' + a.dias_diferencia + 'd' : MAINTEN.formatDateShort(a.proxima_mantencion)}</div>
-          </div>`).join('')
-        : '<p class="text-muted text-sm" style="padding:16px 0; text-align:center;">Sin activos atrasados</p>';
+          </div>`).join('') +
+          `<a class="card-link" onclick="openDrawer('atrasados')" href="javascript:void(0)">Ver todos <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>`
+        : '<p class="text-muted text-sm" style="padding:16px 0;text-align:center;">Sin activos atrasados</p>';
 
-      // ── Activos por tipo (bar chart) ──
-      const tipoCount = {};
-      activos.forEach(a => {
-        const tid = a.tipo_activo_id;
-        tipoCount[tid] = (tipoCount[tid] || 0) + 1;
-      });
-      const barData = tiposActivo.map(t => ({
-        label: t.nombre.substring(0, 5),
-        fullLabel: t.nombre,
-        count: tipoCount[t.id] || 0
-      })).filter(b => b.count > 0);
-      const maxBar = Math.max(...barData.map(b => b.count), 1);
-      const barColors = ['var(--info)', 'var(--warning)', '#8b5cf6', 'var(--success)', 'var(--danger)', 'var(--primary)'];
-
-      let barHTML = barData.length > 0
-        ? `<div class="bar-chart-h">${barData.map((b, i) => `
-            <div class="bar-col">
-              <div class="bar-col-value">${b.count}</div>
-              <div class="bar-rect" style="height:${(b.count/maxBar)*100}%; background:${barColors[i % barColors.length]};"></div>
-              <div class="bar-col-label">${MAINTEN.escapeHtml(b.label)}</div>
-            </div>`).join('')}
-          </div>`
-        : '<p class="text-muted text-sm" style="text-align:center; padding:24px 0;">Sin datos</p>';
-
-      // ── Cumplimiento bar ──
-      const avgCumpl = cumplimiento.length > 0
-        ? (cumplimiento.reduce((s, c) => s + Number(c.pct_cumplimiento), 0) / cumplimiento.length)
-        : 0;
-
-      // ── Assemble grid ──
       grid.innerHTML = `
-        <!-- Row 1: OT Donut + Próximas + Atrasados -->
+        <!-- Fila 1: Ranking + Activos Atrasados + Próximas OTs -->
         <div class="card span-4">
-          <div class="card-header"><h3 class="card-title">Órdenes por Estado</h3></div>
-          ${donutHTML}
+          <div class="card-header"><h3 class="card-title">Ranking Sedes</h3></div>
+          ${rankingHTML}
         </div>
-
-        <div class="card span-4">
-          <div class="card-header">
-            <h3 class="card-title">Próximas OTs</h3>
-          </div>
-          ${proximasHTML}
-          <a class="card-link" onclick="openDrawer('ots')" href="javascript:void(0)">Ver todas <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
-        </div>
-
         <div class="card span-4">
           <div class="card-header">
             <h3 class="card-title">Activos Atrasados</h3>
             ${atrasados.length > 0 ? `<span class="badge badge-vencida">${atrasados.length}</span>` : ''}
           </div>
           ${atrasadosHTML}
-          <a class="card-link" onclick="openDrawer('atrasados')" href="javascript:void(0)">Ver todos <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+        </div>
+        <div class="card span-4">
+          <div class="card-header"><h3 class="card-title">Próximas OTs</h3></div>
+          ${proximasHTML}
         </div>
 
-        <!-- Row 2: Cumplimiento + Bar chart -->
-        <div class="card span-4">
-          <div class="card-header"><h3 class="card-title">Cumplimiento del Plan</h3></div>
-          <div style="text-align:center; padding:12px 0;">
-            <div class="cumpl-value" style="color:${MAINTEN.semaphoreColor(avgCumpl)}">${avgCumpl.toFixed(0)}%</div>
-            <div class="cumpl-bar">
-              <div class="cumpl-bar-fill" style="width:${Math.min(avgCumpl, 100)}%; background:${MAINTEN.semaphoreColor(avgCumpl)};"></div>
-            </div>
-            <div class="text-xs text-muted" style="margin-top:8px;">
-              ${cumplimiento.reduce((s, c) => s + Number(c.total_realizadas), 0)} realizadas de ${cumplimiento.reduce((s, c) => s + Number(c.total_esperadas), 0)} esperadas
-            </div>
+        <!-- Fila 2: Pies por tipo + Avance mensual -->
+        <div class="card span-6">
+          <div class="card-header"><h3 class="card-title">Estado por Tipo de Activo</h3></div>
+          ${piesHTML}
+        </div>
+        <div class="card span-6">
+          <div class="card-header">
+            <h3 class="card-title">Avance por Mes</h3>
+            <span style="font-size:12px;color:var(--text-3);">${totalMonth} registros en ${_selectedYear}</span>
           </div>
-          ${cumplimiento.length > 1 ? `<div style="margin-top:12px; border-top:1px solid var(--border-light); padding-top:12px;">
-            ${cumplimiento.map(c => `<div style="display:flex; justify-content:space-between; align-items:center; padding:4px 0; font-size:12px;">
-              <span>${MAINTEN.escapeHtml(c.sede_nombre)}</span>
-              <span style="font-weight:600; color:${MAINTEN.semaphoreColor(c.pct_cumplimiento)};">${MAINTEN.formatPercent(c.pct_cumplimiento)}</span>
-            </div>`).join('')}
-          </div>` : ''}
-          <a class="card-link" onclick="openDrawer('cumplimiento')" href="javascript:void(0)">Ver reportes <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+          <div style="padding:4px 0 0;">${monthChart}</div>
         </div>
 
-        <div class="card span-4">
-          <div class="card-header"><h3 class="card-title">Activos por Tipo</h3></div>
-          ${barHTML}
-        </div>
-
-        ${MAINTEN.isAdmin() && ranking.length > 1 ? `
-        <div class="card span-4">
-          <div class="card-header"><h3 class="card-title">Ranking Sedes</h3></div>
-          ${ranking.sort((a,b) => a.ranking - b.ranking).map((r, i) => `
-            <div class="list-item">
-              <div style="width:24px; height:24px; border-radius:50%; background:${i===0?'var(--success)':i===1?'var(--warning)':'var(--bg)'}; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:${i<2?'#fff':'var(--text-2)'}; flex-shrink:0;">${r.ranking}</div>
-              <div class="list-item-content">
-                <div class="list-item-title">${MAINTEN.escapeHtml(r.sede_nombre)}</div>
-                <div class="list-item-sub">${r.total_activos} activos · ${r.activos_atrasados} atrasados</div>
-              </div>
-              <div class="list-item-date" style="color:${MAINTEN.semaphoreColor(r.pct_cumplimiento)}">${MAINTEN.formatPercent(r.pct_cumplimiento)}</div>
-            </div>`).join('')}
-          <a class="card-link" onclick="openDrawer('ranking')" href="javascript:void(0)">Ver ranking completo <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
-        </div>` : `
-        <div class="card span-4">
-          <div class="card-header"><h3 class="card-title">Accesos rápidos</h3></div>
-          <div style="display:flex; flex-direction:column; gap:8px; padding:8px 0;">
-            <a href="activos.html" class="btn btn-outline" style="justify-content:flex-start;">
-              ${MAINTEN.svgIcon('activos', 16)} Inventario de activos
-            </a>
-            <a href="ordenes.html" class="btn btn-outline" style="justify-content:flex-start;">
-              ${MAINTEN.svgIcon('ordenes', 16)} Órdenes de trabajo
-            </a>
-            <a href="mantenimientos.html" class="btn btn-outline" style="justify-content:flex-start;">
-              ${MAINTEN.svgIcon('mantenimientos', 16)} Registrar mantenimiento
-            </a>
-            <a href="planes.html" class="btn btn-outline" style="justify-content:flex-start;">
-              ${MAINTEN.svgIcon('planes', 16)} Planes de mantenimiento
-            </a>
-          </div>
-        </div>`}
+        ${buildCostSection(monthlyRegistros.filter(r => r.costo_clp && Number(r.costo_clp) > 0), tiposActivo)}
       `;
     }
   </script>
+
+  <div id="monthChartTooltip" style="display:none;position:fixed;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:10px 12px;box-shadow:var(--shadow-lg);z-index:9999;pointer-events:none;min-width:165px;"></div>
 
   <!-- ── Drawer Panel ── -->
   <div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
@@ -671,12 +962,67 @@
   </div>
 
   <script>
+    function monthChartHover(evt) {
+      if (!_monthChartData || !_monthChartData.length) return;
+      const svg = document.getElementById('monthChartSvg');
+      if (!svg) return;
+      const svgRect = svg.getBoundingClientRect();
+      const scaleX = svg.viewBox.baseVal.width / svgRect.width;
+      const mouseX = (evt.clientX - svgRect.left) * scaleX;
+
+      let nearest = _monthChartData[0];
+      let minDist = Infinity;
+      _monthChartData.forEach(d => {
+        const dist = Math.abs(d.x - mouseX);
+        if (dist < minDist) { minDist = dist; nearest = d; }
+      });
+
+      const cur = document.getElementById('monthChartCursor');
+      if (cur) { cur.setAttribute('x1', nearest.x.toFixed(1)); cur.setAttribute('x2', nearest.x.toFixed(1)); cur.style.display = ''; }
+
+      const tip = document.getElementById('monthChartTooltip');
+      if (!tip) return;
+      tip.innerHTML = `
+        <div style="font-weight:700;font-size:12px;color:var(--text-1);margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid var(--border-light);">${nearest.label} ${new Date().getFullYear()}</div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;margin-bottom:4px;">
+          <span style="width:12px;height:3px;background:#1e3a8a;display:inline-block;border-radius:2px;flex-shrink:0;"></span>
+          <span style="color:var(--text-2);flex:1;">Realizadas</span>
+          <span style="font-weight:700;color:#1e3a8a;">${nearest.realizadas}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;margin-bottom:4px;">
+          <span style="width:12px;height:3px;background:#4338ca;display:inline-block;border-radius:2px;flex-shrink:0;"></span>
+          <span style="color:var(--text-2);flex:1;">Esperadas</span>
+          <span style="font-weight:700;color:#4338ca;">${nearest.esperadas}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;">
+          <span style="width:8px;height:8px;background:#065f46;border-radius:50%;display:inline-block;flex-shrink:0;"></span>
+          <span style="color:var(--text-2);flex:1;">Cumplimiento</span>
+          <span style="font-weight:700;color:#065f46;">${nearest.pct}%</span>
+        </div>`;
+      tip.style.display = 'block';
+      let x = evt.clientX + 14, y = evt.clientY - 10;
+      const tw = tip.offsetWidth || 165, th = tip.offsetHeight || 108;
+      if (x + tw > window.innerWidth - 8) x = evt.clientX - tw - 14;
+      if (y + th > window.innerHeight - 8) y = window.innerHeight - th - 8;
+      tip.style.left = x + 'px';
+      tip.style.top = y + 'px';
+    }
+
+    function hideMonthTooltip() {
+      const tip = document.getElementById('monthChartTooltip');
+      if (tip) tip.style.display = 'none';
+      const cur = document.getElementById('monthChartCursor');
+      if (cur) cur.style.display = 'none';
+    }
+
     function openDrawer(type) {
       const renders = {
         ots: { title: 'Órdenes de Trabajo', fn: renderDrawerOTs },
         atrasados: { title: 'Activos Atrasados', fn: renderDrawerAtrasados },
         cumplimiento: { title: 'Cumplimiento del Plan', fn: renderDrawerCumplimiento },
-        ranking: { title: 'Ranking de Sedes', fn: renderDrawerRanking }
+        ranking: { title: 'Ranking de Sedes', fn: renderDrawerRanking },
+        activosCosto: { title: 'Activos con mayor inversión', fn: renderDrawerActivosCosto },
+        tiposCosto: { title: 'Distribución por tipo de activo', fn: renderDrawerTiposCosto }
       };
       const cfg = renders[type];
       if (!cfg) return;
@@ -836,6 +1182,54 @@
       }).join('');
 
       return { html, meta: `${ranking.length} sedes · ordenadas por cumplimiento` };
+    }
+
+    function renderDrawerActivosCosto() {
+      const lista = _drawerData.activosCosto || [];
+      if (!lista.length) return { html: '<p class="text-muted text-sm" style="text-align:center;padding:40px 0;">Sin datos de costo</p>', meta: '' };
+      const max = lista[0].total;
+      const tipoColors = ['#3b82f6','#22c55e','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f97316'];
+      const html = `
+        <div style="padding:16px 0 8px;">
+          ${lista.map((a, i) => {
+            const pct = (a.total / max * 100).toFixed(0);
+            return `<div style="margin-bottom:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;">
+                <span style="font-size:13px;font-weight:500;color:var(--text-1);">${MAINTEN.escapeHtml(a.nombre)}</span>
+                <span style="font-size:13px;font-weight:700;color:var(--text-1);margin-left:12px;flex-shrink:0;">${MAINTEN.formatCLP(a.total)}</span>
+              </div>
+              <div style="height:10px;background:var(--bg);border-radius:5px;overflow:hidden;">
+                <div style="width:${pct}%;height:100%;background:${tipoColors[i % tipoColors.length]};border-radius:5px;transition:width 600ms ease;"></div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>`;
+      return { html, meta: `${lista.length} activos · ordenados por inversión total` };
+    }
+
+    function renderDrawerTiposCosto() {
+      const lista = _drawerData.tiposCosto || [];
+      const total = _drawerData.totalGastoCosto || 1;
+      if (!lista.length) return { html: '<p class="text-muted text-sm" style="text-align:center;padding:40px 0;">Sin datos de costo</p>', meta: '' };
+      const tipoColors = ['#3b82f6','#22c55e','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f97316'];
+      const html = `
+        <div style="padding:16px 0 8px;">
+          ${lista.map(([nombre, gasto], i) => {
+            const pct = (gasto / total * 100).toFixed(1);
+            const color = tipoColors[i % tipoColors.length];
+            return `<div style="margin-bottom:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;">
+                <span style="font-size:13px;font-weight:500;color:var(--text-1);">${MAINTEN.escapeHtml(nombre)}</span>
+                <span style="font-size:13px;font-weight:700;color:${color};margin-left:12px;flex-shrink:0;">${pct}%</span>
+              </div>
+              <div style="height:12px;background:var(--bg);border-radius:6px;overflow:hidden;">
+                <div style="width:${pct}%;height:100%;background:${color};border-radius:6px;transition:width 600ms ease;"></div>
+              </div>
+              <div style="font-size:11px;color:var(--text-3);margin-top:3px;">${MAINTEN.formatCLP(gasto)}</div>
+            </div>`;
+          }).join('')}
+        </div>`;
+      return { html, meta: `${lista.length} tipos · ${MAINTEN.formatCLP(total)} total` };
     }
   </script>
 </body>

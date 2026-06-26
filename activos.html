@@ -29,20 +29,20 @@
     .detail-back:hover { color: var(--primary); }
     .detail-back svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-    .detail-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 20px;
-      flex-wrap: wrap;
-    }
-    .detail-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .detail-title { font-size: 20px; font-weight: 700; }
-    .detail-code { font-family: var(--font-mono); font-size: 13px; color: var(--primary-light); background: var(--info-bg); padding: 3px 10px; border-radius: var(--radius-full); }
-    .detail-meta { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 6px; font-size: 13px; color: var(--text-2); }
-    .detail-meta span { display: flex; align-items: center; gap: 4px; }
-    .detail-meta svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .detail-header { margin-bottom: 16px; }
+
+    /* Asset detail card — basado en v4 */
+    .asset-detail-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 22px 24px; }
+    .asset-detail-inner { display: flex; gap: 20px; align-items: flex-start; }
+    .asset-meta { flex: 1; min-width: 0; }
+    .asset-name-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+    .asset-name-val { font-size: 20px; font-weight: 800; color: var(--text-1); }
+    .asset-id-line { color: var(--text-2); font-size: 12px; margin-bottom: 16px; }
+    .asset-id-line strong { font-family: var(--font-mono); color: var(--primary-light); font-weight: 600; }
+    .asset-fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 24px; }
+    .asset-field label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--text-3); font-weight: 600; display: block; margin-bottom: 3px; }
+    .asset-field span { font-size: 13px; font-weight: 500; color: var(--text-1); }
+    @media (max-width: 640px) { .asset-fields { grid-template-columns: repeat(2, 1fr); } }
 
     /* Quick stats in detail */
     .detail-stats {
@@ -393,6 +393,21 @@
 
       <!-- ═══ DETAIL VIEW (Hoja de Vida) ═══ -->
       <div id="viewDetail" class="view-detail">
+
+        <!-- Sticky header del detalle -->
+        <div class="page-header" id="detailPageHeader">
+          <div>
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-3);margin-bottom:2px;">
+              <span style="cursor:pointer;color:var(--text-2);" onclick="showTableView()">Activos</span>
+              <span>›</span>
+              <span id="detailBreadcrumb" style="color:var(--text-1);font-weight:500;">—</span>
+            </div>
+            <h1 id="detailHeaderTitle">Hoja de Vida</h1>
+            <p class="subtitle">Información técnica e historial del activo</p>
+          </div>
+          <div id="detailHeaderActions"></div>
+        </div>
+
         <button class="detail-back" onclick="showTableView()">
           <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
           Volver al inventario
@@ -405,11 +420,13 @@
         <div class="card">
           <div class="tabs" id="detailTabs">
             <button class="tab active" data-tab="historial">Historial</button>
+            <button class="tab" data-tab="mantenimientos">Mantenimientos</button>
             <button class="tab" data-tab="documentos">Documentos</button>
             <button class="tab" data-tab="qr">Código QR</button>
           </div>
 
           <div class="tab-panel active" id="panel-historial"></div>
+          <div class="tab-panel" id="panel-mantenimientos"></div>
           <div class="tab-panel" id="panel-documentos"></div>
           <div class="tab-panel" id="panel-qr"></div>
         </div>
@@ -721,8 +738,8 @@
             <textarea id="mantRegFallo" class="form-textarea" rows="2"></textarea>
           </div>
 
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label">Archivos adjuntos</label>
+          <div class="form-group" id="mantRegArchivosGroup" style="margin-bottom:0;">
+            <label class="form-label">Archivos adjuntos <span class="required">*</span></label>
             <div class="reg-fotos-area" onclick="document.getElementById('mantRegFotosInput').click()">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 5px; display:block;"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
               Haz clic para seleccionar archivos (PNG, JPG, PDF, Excel)
@@ -731,13 +748,51 @@
               accept="image/png,image/jpeg,image/webp,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               style="display:none;" onchange="previewMantRegFotos(this)">
             <div class="reg-fotos-preview" id="mantRegFotosPreview"></div>
-            <p class="text-xs text-muted" style="margin-top:4px;">Opcional — se recomienda adjuntar evidencia fotográfica cuando sea posible.</p>
+            <p class="text-xs text-danger" style="margin-top:4px;">Se requiere al menos un archivo adjunto para guardar el registro.</p>
           </div>
         </form>
       </div>
       <div class="modal-footer">
         <button class="btn btn-outline" onclick="MAINTEN.closeModal('mantRegistroModal')">Cancelar</button>
         <button class="btn btn-primary" id="btnSaveMantReg" onclick="saveMantRegistro()">Guardar registro</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ MODAL: Confirmar subida de documento ═══ -->
+  <div class="modal-overlay" id="docUploadModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Subir Documento</h3>
+        <button class="modal-close" onclick="MAINTEN.closeModal('docUploadModal')">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; align-items:center; gap:10px; padding:10px 12px; background:var(--surface-hover); border-radius:var(--radius-md); margin-bottom:16px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span id="docFileLabel" style="font-size:13px; color:var(--text-1); font-weight:500; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+          <span id="docFileSizeLabel" style="font-size:11px; color:var(--text-3); flex-shrink:0;"></span>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="docNombre">Nombre <span class="required">*</span></label>
+          <input type="text" id="docNombre" class="form-input" placeholder="Ej: Manual de usuario, Ficha técnica...">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="docTipo">Tipo <span class="required">*</span></label>
+          <select id="docTipo" class="form-select">
+            <option value="Manual">Manual</option>
+            <option value="Ficha Técnica">Ficha Técnica</option>
+            <option value="Certificado">Certificado</option>
+            <option value="Plano">Plano</option>
+            <option value="Garantía">Garantía</option>
+            <option value="Otro">Otro</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="MAINTEN.closeModal('docUploadModal')">Cancelar</button>
+        <button class="btn btn-primary" id="btnSubirDoc" onclick="subirDocumento()">Subir documento</button>
       </div>
     </div>
   </div>
@@ -752,6 +807,7 @@
   <script src="js/config.js"></script>
   <script src="js/supabase-client.js"></script>
   <script src="js/auth.js"></script>
+  <script src="js/plan.js"></script>
   <script src="js/nav.js"></script>
   <script src="js/utils.js"></script>
 
@@ -767,6 +823,7 @@
     let frecuencias = [];
     let sedes = [];
     let tecnicos = [];
+    let empresaLogoImg = null;
     let areas = [];
     let currentDetail = null;
     let editingId = null;
@@ -776,6 +833,8 @@
     let revFotosFiles = [];
     let checklistCounter = 0;
     let mantRegActivoId = null;
+    let _editMantRegId = null;
+    let _editMantRegExistingAdj = [];
     let mantRegFotosFiles = [];
 
     // ════════════════════════════════════════
@@ -784,12 +843,27 @@
     MAINTEN.initPage({ navId: 'activos' }).then(async ({ profile }) => {
       if (!profile) return;
 
-      // Load catalogs
-      [tipos, frecuencias, sedes, tecnicos] = await Promise.all([
-        MAINTEN.loadTiposActivo(),
-        MAINTEN.loadFrecuencias(),
-        MAINTEN.loadSedes(),
-        MAINTEN.loadTecnicos()
+      // Load catalogs + empresa logo in parallel
+      [[tipos, frecuencias, sedes, tecnicos]] = await Promise.all([
+        Promise.all([
+          MAINTEN.loadTiposActivo(),
+          MAINTEN.loadFrecuencias(),
+          MAINTEN.loadSedes(),
+          MAINTEN.loadTecnicos()
+        ]),
+        (async () => {
+          try {
+            const { data } = await MAINTEN.supabase()
+              .from('empresas').select('logo_url')
+              .eq('id', MAINTEN.getEmpresaId()).maybeSingle();
+            if (data?.logo_url) {
+              const img = new Image();
+              img.crossOrigin = 'anonymous';
+              await new Promise(res => { img.onload = res; img.onerror = res; img.src = data.logo_url; });
+              if (img.naturalWidth > 0) empresaLogoImg = img;
+            }
+          } catch (_) {}
+        })()
       ]);
 
       setupFilters();
@@ -980,7 +1054,62 @@
         .map(cb => cb.value);
     }
 
+    async function deleteMantRegistroFromPanel(regId, activoId, fecha) {
+      const label = fecha ? MAINTEN.formatDate(fecha) : '';
+      const ok = await MAINTEN.confirmDialog(
+        `¿Eliminar el registro de mantenimiento${label ? ' del ' + label : ''}? Esta acción no se puede deshacer.`,
+        'Eliminar registro'
+      );
+      if (!ok) return;
+      const sb = MAINTEN.supabase();
+      const { error } = await sb.from('registros_mantenimiento').delete().eq('id', regId);
+      if (error) { MAINTEN.showToast('Error al eliminar: ' + error.message, 'error'); return; }
+      MAINTEN.showToast('Registro eliminado', 'success');
+      await loadMantenimientos(activoId);
+      await loadHistorial(activoId);
+    }
+
+    async function editMantRegistroFromPanel(regId, activoId) {
+      const sb = MAINTEN.supabase();
+      const { data: r, error } = await sb.from('registros_mantenimiento')
+        .select('*').eq('id', regId).single();
+      if (error || !r) { MAINTEN.showToast('Error al cargar registro', 'error'); return; }
+
+      _editMantRegId = regId;
+      _editMantRegExistingAdj = r.adjuntos || [];
+      mantRegActivoId = activoId;
+
+      document.getElementById('mantRegistroForm').reset();
+      document.getElementById('mantRegFiltroTipo').value = '';
+      document.getElementById('mantRegBuscarActivo').value = '';
+
+      // Hide picker, show fixed activo
+      const picker = document.getElementById('mantRegActivosPicker').closest('.form-group');
+      picker.style.display = 'none';
+
+      document.getElementById('mantRegTipo').value = r.tipo || '';
+      document.getElementById('mantRegFecha').value = r.fecha_realizado || '';
+      document.getElementById('mantRegTecnico').value = r.tecnico_id || '';
+      document.getElementById('mantRegDuracion').value = r.duracion_hrs || '';
+      document.getElementById('mantRegCosto').value = r.costo_clp || '';
+      document.getElementById('mantRegDescripcion').value = r.descripcion_trabajo || '';
+      document.getElementById('mantRegFallo').value = r.descripcion_fallo || '';
+      document.getElementById('mantRegFalloGroup').style.display =
+        ['Correctivo', 'Emergencia'].includes(r.tipo) ? '' : 'none';
+
+      mantRegFotosFiles = [];
+      document.getElementById('mantRegFotosInput').value = '';
+      document.getElementById('mantRegFotosPreview').innerHTML = '';
+      document.getElementById('mantRegArchivosGroup').style.display = 'none';
+
+      document.getElementById('mantRegModalTitle').textContent = 'Editar Registro de Mantenimiento';
+      document.getElementById('btnSaveMantReg').textContent = 'Guardar cambios';
+      MAINTEN.openModal('mantRegistroModal');
+    }
+
     function openMantRegistroModal(activoId) {
+      _editMantRegId = null;
+      _editMantRegExistingAdj = [];
       mantRegActivoId = activoId;
       mantRegFotosFiles = [];
       document.getElementById('mantRegistroForm').reset();
@@ -990,9 +1119,14 @@
       document.getElementById('mantRegBuscarActivo').value = '';
       document.getElementById('mantRegFotosInput').value = '';
       document.getElementById('mantRegFotosPreview').innerHTML = '';
+      // Restore picker and upload after reset to avoid event interference
+      document.getElementById('mantRegActivosPicker').closest('.form-group').style.display = '';
+      document.getElementById('mantRegArchivosGroup').style.display = '';
       renderMantActivosPicker();
+      updateMantPickerCount();
       if (MAINTEN.isTecnico()) document.getElementById('mantRegTecnico').value = MAINTEN.getCurrentProfile().id;
       document.getElementById('mantRegModalTitle').textContent = 'Nuevo Registro de Mantenimiento';
+      document.getElementById('btnSaveMantReg').textContent = 'Guardar registro';
       MAINTEN.openModal('mantRegistroModal');
     }
 
@@ -1048,12 +1182,12 @@
       const desc = document.getElementById('mantRegDescripcion').value.trim();
       const fallo = document.getElementById('mantRegFallo').value.trim();
 
-      if (!selectedIds.length) { MAINTEN.showToast('Selecciona al menos un activo', 'error'); return; }
+      if (!_editMantRegId && !selectedIds.length) { MAINTEN.showToast('Selecciona al menos un activo', 'error'); return; }
       if (!tipo) { MAINTEN.showToast('Selecciona el tipo', 'error'); return; }
       if (!fecha) { MAINTEN.showToast('La fecha es obligatoria', 'error'); return; }
       if (!tecnico_id) { MAINTEN.showToast('Selecciona un técnico', 'error'); return; }
       if (!desc || desc.length < 5) { MAINTEN.showToast('Descripción mínima de 5 caracteres', 'error'); return; }
-      // Adjuntos son opcionales — no bloquear si no hay archivos
+      if (!_editMantRegId && !mantRegFotosFiles.length) { MAINTEN.showToast('Debes adjuntar al menos un archivo', 'error'); return; }
 
       btn.disabled = true; btn.textContent = 'Subiendo archivos...';
 
@@ -1072,33 +1206,50 @@
           MAINTEN.showToast(`${mantRegFotosFiles.length - uploaded.length} archivo(s) no pudieron subirse`, 'warning');
         }
 
-        btn.textContent = `Guardando ${selectedIds.length} registro${selectedIds.length > 1 ? 's' : ''}...`;
-        const records = selectedIds.map(activo_id => {
-          const activo = allActivos.find(a => a.id === activo_id);
-          return {
-            empresa_id: MAINTEN.getEmpresaId(),
-            sede_id: activo?.sede_id || MAINTEN.getSedeId(),
-            activo_id, tecnico_id, tipo,
-            fecha_realizado: fecha,
+        if (_editMantRegId) {
+          // ── UPDATE ──
+          btn.textContent = 'Guardando cambios...';
+          const { error } = await sb.from('registros_mantenimiento').update({
+            tipo, fecha_realizado: fecha, tecnico_id,
             duracion_hrs: duracion ? parseFloat(duracion) : null,
             costo_clp: costo ? parseInt(costo) : null,
             descripcion_trabajo: desc,
             descripcion_fallo: fallo || null,
-            adjuntos: uploaded
-          };
-        });
+            adjuntos: [..._editMantRegExistingAdj, ...uploaded]
+          }).eq('id', _editMantRegId);
+          if (error) throw error;
+          MAINTEN.showToast('Registro actualizado', 'success');
+          _editMantRegId = null;
+          _editMantRegExistingAdj = [];
+        } else {
+          // ── INSERT ──
+          btn.textContent = `Guardando ${selectedIds.length} registro${selectedIds.length > 1 ? 's' : ''}...`;
+          const records = selectedIds.map(activo_id => {
+            const activo = allActivos.find(a => a.id === activo_id);
+            return {
+              empresa_id: MAINTEN.getEmpresaId(),
+              sede_id: activo?.sede_id || MAINTEN.getSedeId(),
+              activo_id, tecnico_id, tipo,
+              fecha_realizado: fecha,
+              duracion_hrs: duracion ? parseFloat(duracion) : null,
+              costo_clp: costo ? parseInt(costo) : null,
+              descripcion_trabajo: desc,
+              descripcion_fallo: fallo || null,
+              adjuntos: uploaded
+            };
+          });
+          const { error } = await sb.from('registros_mantenimiento').insert(records);
+          if (error) throw error;
+          MAINTEN.showToast(selectedIds.length > 1 ? `${selectedIds.length} registros creados` : 'Registro creado', 'success');
+        }
 
-        const { error } = await sb.from('registros_mantenimiento').insert(records);
-        if (error) throw error;
-        const msg = selectedIds.length > 1 ? `${selectedIds.length} registros creados` : 'Registro creado';
-        MAINTEN.showToast(msg, 'success');
         MAINTEN.closeModal('mantRegistroModal');
-        if (mantRegActivoId) await loadHistorial(mantRegActivoId);
+        if (mantRegActivoId) { await loadMantenimientos(mantRegActivoId); await loadHistorial(mantRegActivoId); }
       } catch (err) {
         console.error(err);
         MAINTEN.showToast('Error: ' + (err.message || err), 'error');
       } finally {
-        btn.disabled = false; btn.textContent = 'Guardar registro';
+        btn.disabled = false; btn.textContent = _editMantRegId ? 'Guardar cambios' : 'Guardar registro';
       }
     }
 
@@ -1502,7 +1653,7 @@
         empresa_id: MAINTEN.getEmpresaId(),
         sede_id,
         tipo_activo_id,
-        frecuencia_id: parseInt(frecuencia_id),
+        frecuencia_id,
         codigo,
         nombre,
         area: area || null,
@@ -1516,6 +1667,19 @@
         anio_fabricacion,
         activo_en_plan,
       };
+
+      // Verificar límite de activos del plan (solo al crear, no al editar)
+      if (!editingId) {
+        const maxActivos = MAINTEN.getMaxActivos();
+        if (isFinite(maxActivos)) {
+          const _sb = MAINTEN.supabase();
+          const { count: _cnt } = await _sb.from('activos').select('id', { count: 'exact', head: true }).eq('empresa_id', MAINTEN.getEmpresaId());
+          if ((_cnt || 0) >= maxActivos) {
+            MAINTEN.showToast(`Límite alcanzado: el plan ${MAINTEN.getPlanName()} permite hasta ${maxActivos} activos. Actualiza tu plan para continuar.`, 'error');
+            return;
+          }
+        }
+      }
 
       btn.disabled = true;
       btn.textContent = 'Guardando...';
@@ -1585,33 +1749,48 @@
       // Render header
       const tipoNombre = a.tipo ? a.tipo.nombre : '—';
       const freqNombre = a.frecuencia ? a.frecuencia.nombre : '—';
+
       document.getElementById('detailHeader').innerHTML = `
-        <div>
-          <div class="detail-title-row">
-            <h2 class="detail-title">${MAINTEN.escapeHtml(a.nombre)}</h2>
-            <span class="detail-code">${MAINTEN.escapeHtml(a.codigo)}</span>
-            ${MAINTEN.badgeEstadoActivo(a.estado)}
+        <div class="asset-detail-card">
+          <div class="asset-detail-inner">
+            <div class="asset-meta">
+              <div class="asset-name-row">
+                <span class="asset-name-val">${MAINTEN.escapeHtml(a.nombre)}</span>
+                ${MAINTEN.badgeEstadoActivo(a.estado)}
+              </div>
+              <div class="asset-id-line">
+                ID ÚNICO: <strong>${MAINTEN.escapeHtml(a.codigo)}</strong>${a.area ? ` · ${MAINTEN.escapeHtml(a.area)}` : ''}${tipoNombre !== '—' ? ` · ${MAINTEN.escapeHtml(tipoNombre)}` : ''}
+              </div>
+              <div class="asset-fields">
+                ${a.marca        ? `<div class="asset-field"><label>Marca</label><span>${MAINTEN.escapeHtml(a.marca)}</span></div>`                 : ''}
+                ${a.modelo       ? `<div class="asset-field"><label>Modelo</label><span>${MAINTEN.escapeHtml(a.modelo)}</span></div>`               : ''}
+                ${a.numero_serie ? `<div class="asset-field"><label>N° Serie</label><span>${MAINTEN.escapeHtml(a.numero_serie)}</span></div>`       : ''}
+                <div class="asset-field"><label>Criticidad</label><span>${MAINTEN.badgeCriticidad(a.criticidad)}</span></div>
+                <div class="asset-field"><label>Instalación</label><span>${MAINTEN.formatDate(a.created_at) || '—'}</span></div>
+                <div class="asset-field"><label>Último Mant.</label><span id="headerUltimoMant" style="color:var(--text-3);">—</span></div>
+                <div class="asset-field"><label>Próxima Mantención</label><div id="headerProximo" style="font-size:13px;font-weight:500;color:var(--text-3);">—</div></div>
+                <div class="asset-field"><label>Frecuencia</label><span>${MAINTEN.escapeHtml(freqNombre)}</span></div>
+              </div>
+            </div>
           </div>
-          <div class="detail-meta">
-            <span><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg> ${MAINTEN.escapeHtml(tipoNombre)}</span>
-            <span><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${MAINTEN.escapeHtml(freqNombre)}</span>
-            ${a.area ? `<span><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> ${MAINTEN.escapeHtml(a.area)}</span>` : ''}
-            ${a.marca ? `<span>${MAINTEN.escapeHtml(a.marca)}${a.modelo ? ' · ' + MAINTEN.escapeHtml(a.modelo) : ''}</span>` : ''}
-          </div>
-        </div>
-        <div class="page-actions">
-          ${MAINTEN.badgeCriticidad(a.criticidad)}
-          <button class="btn btn-primary btn-sm" onclick="openRevisionModal('${a.id}')">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-            Registrar Revisión
-          </button>
         </div>
       `;
+
+      // Llenar sticky header del detalle
+      document.getElementById('detailBreadcrumb').textContent = a.nombre;
+      document.getElementById('detailHeaderTitle').textContent = 'Hoja de Vida';
+      const canReg = ['admin', 'supervisor', 'tecnico'].includes(MAINTEN.getCurrentProfile()?.rol);
+      document.getElementById('detailHeaderActions').innerHTML = canReg
+        ? `<button class="btn btn-primary" onclick="openMantRegistroModal('${a.id}')">
+             ${MAINTEN.svgIcon('mantenimientos', 14)} Nuevo Registro
+           </button>`
+        : '';
 
       // Load extra data
       await Promise.all([
         loadDetailStats(a),
         loadHistorial(a.id),
+        loadMantenimientos(a.id),
         loadDocumentos(a.id),
         renderQRTab(a)
       ]);
@@ -1623,38 +1802,136 @@
 
     async function loadDetailStats(a) {
       const sb = MAINTEN.supabase();
-
-      // Get from view
       const { data: estado } = await sb
         .from('v_estado_activos')
         .select('*')
         .eq('id', a.id)
         .maybeSingle();
 
+      // Ocultar las tarjetas de stats (ya no se usan)
       const container = document.getElementById('detailStats');
+      if (container) container.style.display = 'none';
+
       const ultimo = estado?.ultimo_mantenimiento;
       const proximo = estado?.proxima_mantencion;
       const atrasado = estado?.esta_atrasado;
+      const dias = estado?.dias_diferencia;
 
-      container.innerHTML = `
-        <div class="detail-stat">
-          <div class="detail-stat-label">Último mantenimiento</div>
-          <div class="detail-stat-value">${ultimo ? MAINTEN.formatDate(ultimo) : 'Sin registros'}</div>
-        </div>
-        <div class="detail-stat">
-          <div class="detail-stat-label">Próxima mantención</div>
-          <div class="detail-stat-value ${atrasado ? 'text-danger' : ''}">${proximo ? MAINTEN.formatDate(proximo) : '—'}</div>
-          ${atrasado ? `<div class="text-xs text-danger" style="margin-top:2px;">⚠ Atrasado ${estado.dias_diferencia} días</div>` : ''}
-        </div>
-        <div class="detail-stat">
-          <div class="detail-stat-label">Criticidad</div>
-          <div class="detail-stat-value">${MAINTEN.badgeCriticidad(a.criticidad)}</div>
-        </div>
-        <div class="detail-stat">
-          <div class="detail-stat-label">En plan</div>
-          <div class="detail-stat-value">${a.activo_en_plan ? '✓ Sí' : '✗ Excluido'}</div>
-        </div>
-      `;
+      const ultimoEl = document.getElementById('headerUltimoMant');
+      if (ultimoEl) {
+        ultimoEl.textContent = ultimo ? MAINTEN.formatDate(ultimo) : 'Sin registros';
+        ultimoEl.style.color = ultimo ? 'var(--text-1)' : 'var(--text-3)';
+      }
+
+      const proximoEl = document.getElementById('headerProximo');
+      if (proximoEl) {
+        if (!proximo) {
+          proximoEl.textContent = '—';
+        } else if (atrasado) {
+          proximoEl.innerHTML = `<span style="color:var(--danger);font-weight:600;">${MAINTEN.formatDate(proximo)}</span><div style="font-size:11px;color:var(--danger);margin-top:2px;">⚠ Atrasado ${dias} días</div>`;
+        } else {
+          proximoEl.textContent = MAINTEN.formatDate(proximo);
+          proximoEl.style.color = 'var(--text-1)';
+        }
+      }
+    }
+
+    async function loadMantenimientos(activoId) {
+      const sb = MAINTEN.supabase();
+      const panel = document.getElementById('panel-mantenimientos');
+      panel.innerHTML = `<div class="tab-empty"><div class="spinner"></div></div>`;
+
+      const [{ data, error }, { count: otPendientes }] = await Promise.all([
+        sb.from('registros_mantenimiento')
+          .select('*, tecnico:perfiles!tecnico_id(nombre, apellido)')
+          .eq('activo_id', activoId)
+          .order('fecha_realizado', { ascending: false }),
+        sb.from('ordenes_trabajo')
+          .select('id', { count: 'exact', head: true })
+          .eq('activo_id', activoId)
+          .in('estado', ['Pendiente', 'En curso'])
+      ]);
+
+      if (error || !data?.length) {
+        panel.innerHTML = `<div class="tab-empty">
+          <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          Sin registros de mantenimiento
+        </div>`;
+        return;
+      }
+
+      // Generar signed URLs para todos los adjuntos
+      const getPath = f => {
+        if (f.path) return f.path;
+        const m = (f.url || '').match(/\/storage\/v1\/object\/(?:public\/)?revisiones\/(.+)/);
+        return m ? m[1] : null;
+      };
+      const allPaths = data.flatMap(r => (r.adjuntos || []).map(getPath).filter(Boolean));
+      const signedMap = {};
+      if (allPaths.length) {
+        const { data: signed } = await sb.storage.from('revisiones').createSignedUrls(allPaths, 3600);
+        signed?.forEach(s => { if (s.signedUrl) signedMap[s.path] = s.signedUrl; });
+      }
+
+      const tipoBadge = t => {
+        const map = { 'Preventivo': 'info', 'Correctivo': 'danger', 'Predictivo': 'warning', 'Emergencia': 'danger', 'Revisión': 'success' };
+        return `<span class="badge badge-${map[t] || 'info'}">${t}</span>`;
+      };
+
+      const rows = data.map(r => {
+        const tec = r.tecnico ? r.tecnico.nombre + ' ' + (r.tecnico.apellido || '') : '—';
+        const fecha = r.fecha_realizado ? MAINTEN.formatDate(r.fecha_realizado) : '—';
+        const horas = r.duracion_hrs ? r.duracion_hrs + ' h' : '—';
+        const adjuntos = (r.adjuntos || []);
+        const archivosHtml = adjuntos.length
+          ? adjuntos.map(f => {
+              const url = signedMap[getPath(f)] || '';
+              return url
+                ? `<a href="${url}" target="_blank" style="display:inline-flex;align-items:center;gap:3px;color:var(--primary-light);font-size:12px;text-decoration:none;white-space:nowrap;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    ${MAINTEN.escapeHtml(f.nombre || 'Archivo')}
+                  </a>`
+                : '';
+            }).filter(Boolean).join('<br>')
+          : '<span style="color:var(--text-3);font-size:12px;">—</span>';
+
+        return `
+          <tr style="border-bottom:1px solid var(--border-light);">
+            <td style="padding:12px 14px;">${tipoBadge(r.tipo)}</td>
+            <td style="padding:12px 14px;font-size:13px;color:var(--text-1);">${MAINTEN.escapeHtml(tec)}</td>
+            <td style="padding:12px 14px;font-size:13px;color:var(--text-2);">${fecha}</td>
+            <td style="padding:12px 14px;font-size:13px;color:var(--text-2);">${horas}</td>
+            <td style="padding:12px 14px;">${archivosHtml}</td>
+            <td style="padding:12px 14px;white-space:nowrap;">
+              <button class="btn btn-outline btn-sm" onclick="editMantRegistroFromPanel('${r.id}','${activoId}')">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                Editar
+              </button>
+              <button class="btn btn-outline btn-sm" style="color:var(--danger);border-color:var(--danger);margin-left:4px;" onclick="deleteMantRegistroFromPanel('${r.id}','${activoId}','${r.fecha_realizado||''}')">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                Eliminar
+              </button>
+            </td>
+          </tr>`;
+      }).join('');
+
+      const total = data.length;
+      panel.innerHTML = `
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;">
+            <thead>
+              <tr style="border-bottom:2px solid var(--border);">
+                <th style="padding:8px 14px;text-align:left;font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:0.4px;">Tipo</th>
+                <th style="padding:8px 14px;text-align:left;font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:0.4px;">Técnico</th>
+                <th style="padding:8px 14px;text-align:left;font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:0.4px;">Fecha</th>
+                <th style="padding:8px 14px;text-align:left;font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:0.4px;">Horas</th>
+                <th style="padding:8px 14px;text-align:left;font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:0.4px;">Archivos</th>
+                <th style="padding:8px 14px;text-align:left;font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:0.4px;">Acción</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
     }
 
     async function loadHistorial(activoId, offset = 0) {
@@ -1669,16 +1946,8 @@
         .range(offset, offset + PAGE - 1);
 
       const panel = document.getElementById('panel-historial');
-      const canCreate = ['admin', 'supervisor', 'tecnico'].includes(MAINTEN.getCurrentProfile()?.rol);
-      const btnNuevo = canCreate
-        ? `<div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
-            <button class="btn btn-primary btn-sm" onclick="openMantRegistroModal('${activoId}')">
-              ${MAINTEN.svgIcon('mantenimientos', 14)} Nuevo Registro
-            </button>
-           </div>` : '';
-
       if (error || !data?.length) {
-        panel.innerHTML = btnNuevo + `<div class="tab-empty">
+        panel.innerHTML = `<div class="tab-empty">
           <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
           Sin registros de mantenimiento
         </div>`;
@@ -1713,7 +1982,7 @@
         signed?.forEach(s => { if (s.signedUrl) signedUrlMap[s.path] = s.signedUrl; });
       }
 
-      panel.innerHTML = btnNuevo + limitNote + data.map(r => {
+      panel.innerHTML = limitNote + data.map(r => {
         const dotClass = dotMap[r.tipo] || 'preventivo';
         const tecNombre = r.tecnico ? r.tecnico.nombre + ' ' + (r.tecnico.apellido || '') : '—';
 
@@ -1844,6 +2113,100 @@
       }
     }
 
+    let _docUploadActivoId = null;
+    let _docFile = null;
+
+    const _DOC_TIPO_COLORS = {
+      'Manual':        { bg: '#eff6ff', color: '#3b82f6' },
+      'Ficha Técnica': { bg: '#f5f3ff', color: '#8b5cf6' },
+      'Certificado':   { bg: '#f0fdf4', color: '#16a34a' },
+      'Plano':         { bg: '#fff7ed', color: '#ea580c' },
+      'Garantía':      { bg: '#fef9c3', color: '#ca8a04' },
+      'Otro':          { bg: 'var(--surface-hover)', color: 'var(--text-2)' },
+    };
+
+    function _docBadge(tipo) {
+      const c = _DOC_TIPO_COLORS[tipo] || _DOC_TIPO_COLORS['Otro'];
+      return `<span style="display:inline-block; padding:3px 10px; border-radius:99px; font-size:12px; font-weight:500; background:${c.bg}; color:${c.color};">${MAINTEN.escapeHtml(tipo || 'Otro')}</span>`;
+    }
+
+    function _prepareDocFile(file) {
+      if (!file) return false;
+      if (file.size > 20 * 1024 * 1024) {
+        MAINTEN.showToast('El archivo supera los 20 MB', 'error');
+        return false;
+      }
+      _docFile = file;
+      document.getElementById('docFileLabel').textContent = file.name;
+      document.getElementById('docFileSizeLabel').textContent = Math.round(file.size / 1024) + ' KB';
+      document.getElementById('docNombre').value = file.name.replace(/\.[^.]+$/, '');
+      return true;
+    }
+
+    function onDocZoneDrop(e, activoId) {
+      e.preventDefault();
+      const zone = document.getElementById('docDropZone');
+      if (zone) { zone.style.borderColor = ''; zone.style.background = ''; }
+      const file = e.dataTransfer?.files[0];
+      if (file && _prepareDocFile(file)) {
+        _docUploadActivoId = activoId;
+        MAINTEN.openModal('docUploadModal');
+      }
+    }
+
+    function onDocZoneClick(activoId) {
+      _docUploadActivoId = activoId;
+      const input = document.getElementById('docFileInputTab');
+      if (input) { input.value = ''; input.click(); }
+    }
+
+    function onDocFileInputChange(input) {
+      const file = input.files[0];
+      if (file && _prepareDocFile(file)) MAINTEN.openModal('docUploadModal');
+    }
+
+    async function subirDocumento() {
+      const nombre = document.getElementById('docNombre').value.trim();
+      const tipo   = document.getElementById('docTipo').value;
+      if (!nombre) { MAINTEN.showToast('El nombre es obligatorio', 'error'); return; }
+      if (!_docFile) { MAINTEN.showToast('Selecciona un archivo', 'error'); return; }
+
+      const btn = document.getElementById('btnSubirDoc');
+      btn.disabled = true;
+      btn.textContent = 'Subiendo...';
+
+      try {
+        const sb = MAINTEN.supabase();
+        const safeName = _docFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const path = `${_docUploadActivoId}/${Date.now()}_${safeName}`;
+
+        const { error: upErr } = await sb.storage.from('revisiones').upload('docs/' + path, _docFile, { upsert: false });
+        if (upErr) throw upErr;
+
+        const { error: dbErr } = await sb.from('documentos_activo').insert({
+          activo_id:   _docUploadActivoId,
+          empresa_id:  MAINTEN.getEmpresaId(),
+          nombre,
+          descripcion: tipo,
+          url:         'docs/' + path,
+          tipo_mime:   _docFile.type || null,
+          tamano_kb:   Math.round(_docFile.size / 1024),
+          subido_por:  MAINTEN.getCurrentProfile().id,
+        });
+        if (dbErr) throw dbErr;
+
+        MAINTEN.showToast('Documento subido correctamente', 'success');
+        MAINTEN.closeModal('docUploadModal');
+        _docFile = null;
+        await loadDocumentos(_docUploadActivoId);
+      } catch (err) {
+        MAINTEN.showToast('Error al subir: ' + (err.message || err), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Subir documento';
+      }
+    }
+
     async function loadDocumentos(activoId) {
       const sb = MAINTEN.supabase();
       const { data, error } = await sb
@@ -1853,27 +2216,73 @@
         .order('created_at', { ascending: false });
 
       const panel = document.getElementById('panel-documentos');
+      const canUpload = ['admin', 'supervisor'].includes(MAINTEN.getCurrentProfile()?.rol);
+
+      const dropZone = canUpload ? `
+        <div id="docDropZone"
+          style="border:2px dashed var(--border); border-radius:var(--radius-lg); padding:28px 16px; text-align:center; cursor:pointer; color:var(--text-3); margin-bottom:20px; transition:border-color 0.15s, background 0.15s;"
+          onclick="onDocZoneClick('${activoId}')"
+          ondragover="event.preventDefault(); this.style.borderColor='var(--primary)'; this.style.background='var(--info-bg)';"
+          ondragleave="this.style.borderColor=''; this.style.background='';"
+          ondrop="onDocZoneDrop(event, '${activoId}')">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 10px; display:block; opacity:0.4;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <div style="font-size:13px;"><strong style="color:var(--text-1);">Arrastra aquí</strong> o haz clic para cargar documento</div>
+          <div style="font-size:11px; margin-top:4px;">PDF, JPG, PNG, WEBP hasta 20 MB</div>
+        </div>
+        <input type="file" id="docFileInputTab" style="display:none;"
+          accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp"
+          onchange="onDocFileInputChange(this)">
+      ` : '';
 
       if (error || !data?.length) {
-        panel.innerHTML = `<div class="tab-empty">
+        panel.innerHTML = dropZone + `<div class="tab-empty">
           <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
           Sin documentos adjuntos
         </div>`;
         return;
       }
 
-      panel.innerHTML = `<div class="docs-grid">${data.map(d => {
-        const icon = d.tipo_mime?.includes('pdf') ? '📄' : d.tipo_mime?.includes('image') ? '🖼️' : '📎';
+      // URLs firmadas (válidas 1 hora)
+      const paths = data.map(d => d.url);
+      const { data: signed } = await sb.storage.from('revisiones').createSignedUrls(paths, 3600);
+      const signedMap = {};
+      signed?.forEach(s => { if (s.signedUrl) signedMap[s.path] = s.signedUrl; });
+
+      const rows = data.map(d => {
+        const downloadUrl = signedMap[d.url] || '#';
+        const expired = downloadUrl === '#';
+        const fecha = d.created_at
+          ? new Date(d.created_at).toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' })
+          : '—';
         return `
-          <div class="doc-card">
-            <div class="doc-card-icon">${icon}</div>
-            <div class="doc-card-name">${MAINTEN.escapeHtml(d.nombre)}</div>
-            ${d.descripcion ? `<div class="text-xs text-muted">${MAINTEN.escapeHtml(d.descripcion)}</div>` : ''}
-            <div class="doc-card-size">${d.tamano_kb ? Math.round(d.tamano_kb) + ' KB' : ''} · ${MAINTEN.formatDate(d.created_at)}</div>
-            <a href="${d.url}" target="_blank" class="btn btn-outline btn-sm" style="margin-top:4px;">Descargar</a>
-          </div>
-        `;
-      }).join('')}</div>`;
+          <tr style="border-bottom:1px solid var(--border-light);">
+            <td style="padding:14px 16px; font-size:13px; color:var(--text-1);">${MAINTEN.escapeHtml(d.nombre)}</td>
+            <td style="padding:14px 16px;">${_docBadge(d.descripcion || 'Otro')}</td>
+            <td style="padding:14px 16px; font-size:13px; color:var(--text-2);">${fecha}</td>
+            <td style="padding:14px 16px; text-align:right;">
+              <a href="${downloadUrl}" target="_blank"
+                class="btn btn-outline btn-sm"
+                style="display:inline-flex; align-items:center; gap:4px;"
+                ${expired ? `onclick="MAINTEN.showToast('Link expirado, recarga la página','warning'); return false;"` : ''}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Descargar
+              </a>
+            </td>
+          </tr>`;
+      }).join('');
+
+      panel.innerHTML = dropZone + `
+        <table style="width:100%; border-collapse:collapse;">
+          <thead>
+            <tr style="border-bottom:2px solid var(--border);">
+              <th style="padding:8px 16px; text-align:left; font-size:11px; font-weight:600; color:var(--text-3); text-transform:uppercase; letter-spacing:0.4px;">Nombre</th>
+              <th style="padding:8px 16px; text-align:left; font-size:11px; font-weight:600; color:var(--text-3); text-transform:uppercase; letter-spacing:0.4px;">Tipo</th>
+              <th style="padding:8px 16px; text-align:left; font-size:11px; font-weight:600; color:var(--text-3); text-transform:uppercase; letter-spacing:0.4px;">Fecha carga</th>
+              <th style="padding:8px 16px; text-align:right; font-size:11px; font-weight:600; color:var(--text-3); text-transform:uppercase; letter-spacing:0.4px;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>`;
     }
 
 
@@ -1965,10 +2374,22 @@
       ctx.fillStyle = '#e2e8f0';
       ctx.fillRect(qrX - 24, contentTop + 12, 1, contentH - 24);
 
-      // Texto — izquierda, centrado verticalmente
+      // Logo empresa (si existe) — área superior izquierda del panel de texto
       const TX = 32;
+      const LOGO_MAX_W = 220, LOGO_MAX_H = 76;
+      let logoReservedH = 0;
+      if (empresaLogoImg) {
+        const scale = Math.min(LOGO_MAX_W / empresaLogoImg.naturalWidth, LOGO_MAX_H / empresaLogoImg.naturalHeight, 1);
+        const lw = Math.round(empresaLogoImg.naturalWidth * scale);
+        const lh = Math.round(empresaLogoImg.naturalHeight * scale);
+        ctx.drawImage(empresaLogoImg, TX, contentTop + 14, lw, lh);
+        logoReservedH = lh + 20;
+      }
+
+      // Texto — izquierda; baja si hay logo
       const textBlockH = 148;
-      const textTop = contentTop + Math.round((contentH - textBlockH) / 2);
+      const availableH = contentH - logoReservedH;
+      const textTop = contentTop + logoReservedH + Math.round((availableH - textBlockH) / 2);
 
       ctx.textAlign = 'left';
 
@@ -2326,7 +2747,9 @@
       reader.onload = (e) => {
         try {
           const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-          const ws = wb.Sheets[wb.SheetNames[0]];
+          // Prefer the sheet named 'Activos' (template format); fall back to first sheet
+          const sheetName = wb.SheetNames.find(n => n.toLowerCase() === 'activos') || wb.SheetNames[0];
+          const ws = wb.Sheets[sheetName];
           const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
 
           if (rows.length < 2) {
@@ -2335,17 +2758,25 @@
           }
 
           const fileHeaders = rows[0].map(h => String(h).trim());
-          const requiredCols = ['Código*', 'Nombre*', 'Tipo*', 'Frecuencia*', 'Criticidad*'];
-          const missing = requiredCols.filter(c => !fileHeaders.includes(c));
+          // Accept headers with or without trailing asterisk (e.g. "Código" or "Código*")
+          const normalizeHdr = h => h.replace(/\*$/, '').trim();
+          const requiredBase = ['Código', 'Nombre', 'Tipo', 'Frecuencia', 'Criticidad'];
+          const normalizedFileHeaders = fileHeaders.map(normalizeHdr);
+          const missing = requiredBase.filter(c => !normalizedFileHeaders.includes(c));
           if (missing.length) {
             MAINTEN.showToast('Formato incorrecto. Columnas faltantes: ' + missing.join(', '), 'error');
             return;
           }
 
+          // Build lookup index using normalized headers (without asterisk)
           const idx = {};
-          fileHeaders.forEach((h, i) => idx[h] = i);
+          fileHeaders.forEach((h, i) => {
+            idx[normalizeHdr(h)] = i;
+            idx[h] = i; // also keep original for fallback
+          });
           const get = (row, col) => {
-            const i = idx[col];
+            const normalCol = normalizeHdr(col);
+            const i = idx[normalCol] !== undefined ? idx[normalCol] : idx[col];
             return i !== undefined ? String(row[i] ?? '').trim() : '';
           };
 
@@ -2356,12 +2787,13 @@
             .slice(1)
             .filter(row => row.some(c => c !== '' && c !== null && c !== undefined))
             .map((row, i) => {
-              const codigo     = get(row, 'Código*').toUpperCase();
-              const nombre     = get(row, 'Nombre*');
-              const tipoNombre = get(row, 'Tipo*');
-              const frecNombre = get(row, 'Frecuencia*');
+              const codigo     = get(row, 'Código').toUpperCase();
+              const nombre     = get(row, 'Nombre');
+              const tipoNombre = get(row, 'Tipo');
+              const frecNombre = get(row, 'Frecuencia');
               const area       = get(row, 'Área');
-              const criticidad = get(row, 'Criticidad*');
+              const criticidadRaw = get(row, 'Criticidad');
+              const criticidad = criticidadRaw ? criticidadRaw.charAt(0).toUpperCase() + criticidadRaw.slice(1).toLowerCase() : '';
               const marca      = get(row, 'Marca');
               const modelo     = get(row, 'Modelo');
               const serie      = get(row, 'Número de Serie');
@@ -2378,7 +2810,7 @@
               if (!nombre)     errors.push('Nombre vacío');
               if (!tipoNombre) errors.push('Tipo vacío');
               if (!frecNombre) errors.push('Frecuencia vacía');
-              else if (!frecMatch) errors.push(`Frecuencia "${frecNombre}" no existe`);
+              else if (!frecMatch) errors.push(`Frecuencia "${frecNombre}" no existe (ver hoja Referencias)`);
               if (!criticidad) errors.push('Criticidad vacía');
               else if (!['Alta', 'Media', 'Baja'].includes(criticidad)) errors.push('Criticidad debe ser Alta, Media o Baja');
               if (especialidad && !ESPECIALIDADES_VALIDAS.includes(especialidad)) errors.push('Especialidad inválida (ver hoja "Referencias")');
@@ -2519,7 +2951,7 @@
             empresa_id:       empresaId,
             sede_id:          sedeId,
             tipo_activo_id:   tipoMatch?.id,
-            frecuencia_id:    parseInt(r.frecId),
+            frecuencia_id:    r.frecId,
             codigo:           r.codigo,
             nombre:           r.nombre,
             area:             r.area || null,
@@ -2535,6 +2967,15 @@
             qr_url: window.location.origin + '/activos.html#activo=' + encodeURIComponent(r.codigo)
           };
         });
+
+        // Verificar límite de activos del plan antes de importar
+        const maxActivos = MAINTEN.getMaxActivos();
+        if (isFinite(maxActivos)) {
+          const { count: currentCount } = await sb.from('activos').select('id', { count: 'exact', head: true }).eq('empresa_id', empresaId);
+          if ((currentCount || 0) + records.length > maxActivos) {
+            throw new Error(`Límite del plan ${MAINTEN.getPlanName()}: permite ${maxActivos} activos, tienes ${currentCount || 0} y quieres importar ${records.length}. Reduce la cantidad o actualiza tu plan.`);
+          }
+        }
 
         const { error } = await sb.from('activos').insert(records);
         if (error) throw error;

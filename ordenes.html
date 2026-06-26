@@ -245,9 +245,9 @@
     .view-toggle-btn.active { background: var(--primary); color: #fff; }
     .view-toggle-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; }
 
-    #kanbanBoard { display: none; }
+    #kanbanBoard { display: none; width: 100%; overflow-x: auto; }
     .kanban-board {
-      display: flex; gap: 14px; overflow-x: auto;
+      display: flex; gap: 14px;
       padding-bottom: 20px; align-items: flex-start;
     }
     .kanban-col {
@@ -427,37 +427,39 @@
           <div class="page-actions" id="headerActions"></div>
         </div>
 
-        <!-- Filters -->
-        <div class="filters-bar" id="filtersBar">
-          <div class="filter-search">
-            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="filterSearch" placeholder="Buscar por número, título, activo...">
+        <!-- Filters + View toggle -->
+        <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:16px;">
+          <div class="filters-bar" id="filtersBar" style="flex:1;margin-bottom:0;">
+            <div class="filter-search">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="filterSearch" placeholder="Buscar por número, título, activo...">
+            </div>
+            <select class="filter-select" id="filterTipo">
+              <option value="">Tipo</option>
+              <option value="Preventiva">Preventiva</option>
+              <option value="Correctiva">Correctiva</option>
+              <option value="Predictiva">Predictiva</option>
+              <option value="Emergencia">Emergencia</option>
+            </select>
+            <select class="filter-select" id="filterEstado">
+              <option value="">Estado</option>
+              <option value="Pendiente">Pendiente</option>
+              <option value="En curso">En curso</option>
+              <option value="Completada">Completada</option>
+              <option value="Vencida">Vencida</option>
+              <option value="Cancelada">Cancelada</option>
+            </select>
+            <select class="filter-select" id="filterPrioridad">
+              <option value="">Prioridad</option>
+              <option value="Alta">Alta</option>
+              <option value="Media">Media</option>
+              <option value="Baja">Baja</option>
+            </select>
+            <select class="filter-select hidden" id="filterTecnico"><option value="">Técnico</option></select>
+            <select class="filter-select hidden" id="filterSede"><option value="">Todas las sedes</option></select>
+            <button class="btn btn-ghost btn-sm" id="btnClearFilters" style="display:none;">Limpiar filtros</button>
           </div>
-          <select class="filter-select" id="filterTipo">
-            <option value="">Tipo</option>
-            <option value="Preventiva">Preventiva</option>
-            <option value="Correctiva">Correctiva</option>
-            <option value="Predictiva">Predictiva</option>
-            <option value="Emergencia">Emergencia</option>
-          </select>
-          <select class="filter-select" id="filterEstado">
-            <option value="">Estado</option>
-            <option value="Pendiente">Pendiente</option>
-            <option value="En curso">En curso</option>
-            <option value="Completada">Completada</option>
-            <option value="Vencida">Vencida</option>
-            <option value="Cancelada">Cancelada</option>
-          </select>
-          <select class="filter-select" id="filterPrioridad">
-            <option value="">Prioridad</option>
-            <option value="Alta">Alta</option>
-            <option value="Media">Media</option>
-            <option value="Baja">Baja</option>
-          </select>
-          <select class="filter-select hidden" id="filterTecnico"><option value="">Técnico</option></select>
-          <select class="filter-select hidden" id="filterSede"><option value="">Todas las sedes</option></select>
-          <button class="btn btn-ghost btn-sm" id="btnClearFilters" style="display:none;">Limpiar filtros</button>
-          <div class="view-toggle">
+          <div class="view-toggle" style="flex-shrink:0;margin-left:0;">
             <button class="view-toggle-btn active" id="btnViewTable" onclick="switchView('table')" title="Vista lista">
               <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
               Lista
@@ -485,7 +487,6 @@
                 <th>N° OT</th>
                 <th>Título</th>
                 <th>Activo</th>
-                <th>Tipo</th>
                 <th>Prioridad</th>
                 <th>Estado</th>
                 <th>F. Programada</th>
@@ -547,24 +548,31 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="formFiltroTipo">Filtrar por tipo de activo</label>
-            <select id="formFiltroTipo" class="form-select"></select>
-          </div>
+            <label class="form-label">Activos <span style="font-size:11px; color:var(--text-3); font-weight:400;">(opcional · selección múltiple)</span></label>
 
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="formActivo">Activo <span class="required">*</span></label>
-              <select id="formActivo" class="form-select"></select>
+            <div style="display:flex; gap:8px; margin-bottom:6px;">
+              <select id="formFiltroTipo" class="form-select" style="flex:1; font-size:12px;" title="Filtrar lista por tipo de activo"></select>
+              <span style="display:flex; align-items:center; font-size:12px; color:var(--text-3); white-space:nowrap; padding-right:2px;">Filtrar por tipo</span>
             </div>
-            <div class="form-group">
-              <label class="form-label" for="formTipoOT">Tipo <span class="required">*</span></label>
-              <select id="formTipoOT" class="form-select">
-                <option value="">Seleccionar...</option>
-                <option value="Preventiva">Preventiva</option>
-                <option value="Correctiva">Correctiva</option>
-                <option value="Predictiva">Predictiva</option>
-                <option value="Emergencia">Emergencia</option>
-              </select>
+
+            <div id="activosPills" style="display:none; flex-wrap:wrap; gap:4px; margin-bottom:6px;"></div>
+
+            <div id="activosMultiTrigger" class="form-input"
+              style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; min-height:38px; user-select:none; padding:6px 10px;"
+              onclick="toggleActivosDropdown(event)">
+              <span id="activosMultiLabel" style="color:var(--text-3); font-size:13px;">Seleccionar activos...</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+
+            <div id="activosDropdown" style="display:none;">
+              <div style="border:1px solid var(--border); border-top:none; border-radius:0 0 var(--radius-md) var(--radius-md); background:var(--surface); box-shadow:0 4px 12px rgba(0,0,0,0.1); max-height:200px; display:flex; flex-direction:column;">
+                <div style="padding:6px 8px; border-bottom:1px solid var(--border-light); background:var(--surface); flex-shrink:0;">
+                  <input type="text" id="activosSearch" placeholder="Buscar activo..."
+                    style="width:100%; padding:5px 10px; border:1px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--surface-hover); color:var(--text-1); outline:none; box-sizing:border-box;"
+                    oninput="filterActivosDropdown(this.value)" onclick="event.stopPropagation()">
+                </div>
+                <div id="activosCheckList" style="overflow-y:auto; flex:1;"></div>
+              </div>
             </div>
           </div>
 
@@ -604,6 +612,19 @@
             <label class="form-label" for="formDescripcion">Descripción</label>
             <textarea id="formDescripcion" class="form-textarea" rows="3" placeholder="Describe el trabajo a realizar..."></textarea>
           </div>
+
+          <div class="form-group">
+            <label class="form-label">Checklist de actividades <span style="font-size:11px; color:var(--text-3); font-weight:400;">(opcional)</span></label>
+            <div id="checklistBuilderItems" style="border:1px solid var(--border); border-radius:var(--radius-md); background:var(--surface-hover); padding:4px 0; min-height:42px;">
+              <p id="checklistBuilderEmpty" style="font-size:12px; color:var(--text-3); padding:10px 12px; margin:0;">Sin actividades. Agrega ítems con el botón.</p>
+            </div>
+            <button type="button" onclick="addChecklistBuilderItem()"
+              style="margin-top:8px; display:flex; align-items:center; gap:4px; padding:7px 14px; border:1px dashed var(--border); border-radius:var(--radius-md); background:none; color:var(--text-2); font-size:13px; cursor:pointer; width:100%; justify-content:center; font-family:inherit; transition:border-color 0.15s, color 0.15s;"
+              onmouseover="this.style.borderColor='var(--primary)';this.style.color='var(--primary)'"
+              onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-2)'">
+              + Agregar ítem al checklist
+            </button>
+          </div>
         </form>
       </div>
       <div class="modal-footer">
@@ -642,15 +663,9 @@
           </div>
         </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label" for="compCosto">Costo (CLP)</label>
-            <input type="number" id="compCosto" class="form-input" min="0" placeholder="Ej: 45000">
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="compTecnico">Técnico ejecutor <span class="required">*</span></label>
-            <select id="compTecnico" class="form-select"></select>
-          </div>
+        <div class="form-group">
+          <label class="form-label" for="compTecnico">Técnico ejecutor <span class="required">*</span></label>
+          <select id="compTecnico" class="form-select"></select>
         </div>
 
         <div class="form-group">
@@ -708,7 +723,10 @@
     let currentDetail = null;
     let completingOT = null;
     let compFotosFiles = [];
-    let compTaskFotos = {}; // { [itemIndex]: File[] }
+    let compTaskFotos = {};
+    let _checklistItems = [];
+    let _checklistIdCounter = 0;
+    let _selectedActivoIds = []; // { [itemIndex]: File[] }
     let viewMode = 'table';
     const KANBAN_PAGE = 10;
     let kanbanOffsets = {};
@@ -801,16 +819,10 @@
       MAINTEN.populateSelect(document.getElementById('formFiltroTipo'),
         tipos.map(t => ({ value: t.id, label: t.nombre })), 'Todos los tipos');
 
-      // Populate activo select (full list initially)
-      MAINTEN.populateSelect(document.getElementById('formActivo'),
-        activos.map(a => ({ value: a.id, label: a.codigo + ' — ' + a.nombre })), 'Seleccionar activo...');
-
-      // Filter activos when tipo changes
-      document.getElementById('formFiltroTipo').addEventListener('change', (e) => {
-        const tipoId = e.target.value;
-        const filtered = tipoId ? activos.filter(a => a.tipo_activo_id === tipoId) : activos;
-        MAINTEN.populateSelect(document.getElementById('formActivo'),
-          filtered.map(a => ({ value: a.id, label: a.codigo + ' — ' + a.nombre })), 'Seleccionar activo...');
+      // Re-render dropdown when tipo filter changes
+      document.getElementById('formFiltroTipo').addEventListener('change', () => {
+        const dd = document.getElementById('activosDropdown');
+        if (dd && dd.style.display !== 'none') renderActivosCheckList();
       });
 
       // Populate tecnico select
@@ -826,13 +838,16 @@
         document.getElementById('formSedeGroup').classList.remove('hidden');
         MAINTEN.populateSelect(document.getElementById('formSede'),
           sedes.map(s => ({ value: s.id, label: s.nombre })), 'Seleccionar sede...');
-
-        // Auto-select sede when activo changes
-        document.getElementById('formActivo').addEventListener('change', (e) => {
-          const a = activos.find(x => x.id === e.target.value);
-          if (a) document.getElementById('formSede').value = a.sede_id;
-        });
       }
+
+      // Close activos dropdown when clicking outside
+      document.addEventListener('click', (e) => {
+        const trigger = document.getElementById('activosMultiTrigger');
+        const dropdown = document.getElementById('activosDropdown');
+        if (dropdown && trigger && !trigger.contains(e.target) && !dropdown.contains(e.target)) {
+          dropdown.style.display = 'none';
+        }
+      });
 
       // Set default date
       document.getElementById('formFechaProg').value = MAINTEN.today();
@@ -950,7 +965,6 @@
               <span class="fw-500">${o.activo ? MAINTEN.escapeHtml(o.activo.codigo) : '—'}</span>
               <br><span class="text-xs text-muted">${o.activo ? MAINTEN.escapeHtml(o.activo.nombre) : ''}</span>
             </td>
-            <td>${MAINTEN.badgeTipoMantenimiento(o.tipo)}</td>
             <td>${MAINTEN.badgePrioridad(o.prioridad)}</td>
             <td>${MAINTEN.badgeEstadoOT(o.estado)}</td>
             <td>
@@ -1001,6 +1015,192 @@
     function goPage(p) { currentPage = p; renderTable(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 
     // ════════════════════════════════════════
+    //  MULTI-SELECT ACTIVOS
+    // ════════════════════════════════════════
+    function toggleActivosDropdown(e) {
+      e.stopPropagation();
+      const dd = document.getElementById('activosDropdown');
+      if (dd.style.display !== 'none') {
+        dd.style.display = 'none';
+      } else {
+        dd.style.display = '';
+        renderActivosCheckList();
+        document.getElementById('activosSearch').value = '';
+        setTimeout(() => document.getElementById('activosSearch').focus(), 50);
+      }
+    }
+
+    function filterActivosDropdown(query) {
+      renderActivosCheckList(query);
+    }
+
+    function renderActivosCheckList(query = '') {
+      const tipoId = document.getElementById('formFiltroTipo')?.value || '';
+      let list = tipoId ? activos.filter(a => a.tipo_activo_id === tipoId) : activos;
+      if (query) {
+        const q = query.toLowerCase();
+        list = list.filter(a => (a.codigo + ' ' + a.nombre).toLowerCase().includes(q));
+      }
+      const container = document.getElementById('activosCheckList');
+      if (!list.length) {
+        container.innerHTML = '<div style="padding:10px 12px; font-size:13px; color:var(--text-3);">Sin activos disponibles</div>';
+        return;
+      }
+      container.innerHTML = list.map(a => `
+        <label style="display:flex; align-items:center; gap:10px; padding:7px 12px; cursor:pointer; font-size:13px;"
+          onmouseover="this.style.background='var(--surface-hover)'" onmouseout="this.style.background=''">
+          <input type="checkbox" value="${a.id}"
+            style="width:15px; height:15px; accent-color:var(--primary); cursor:pointer; flex-shrink:0;"
+            ${_selectedActivoIds.includes(a.id) ? 'checked' : ''}
+            onchange="toggleActivoSelection('${a.id}')">
+          <span>
+            <span style="font-weight:600; color:var(--primary-light);">${MAINTEN.escapeHtml(a.codigo)}</span>
+            <span style="color:var(--text-2);"> — ${MAINTEN.escapeHtml(a.nombre)}</span>
+          </span>
+        </label>
+      `).join('');
+    }
+
+    function toggleActivoSelection(id) {
+      if (_selectedActivoIds.includes(id)) {
+        _selectedActivoIds = _selectedActivoIds.filter(x => x !== id);
+      } else {
+        _selectedActivoIds.push(id);
+      }
+      _updateActivosPills();
+      _updateActivosLabel();
+      // Auto-fill sede (admin) from first activo
+      if (MAINTEN.isAdmin()) {
+        const first = activos.find(a => a.id === _selectedActivoIds[0]);
+        if (first) document.getElementById('formSede').value = first.sede_id;
+      }
+    }
+
+    function _updateActivosPills() {
+      const container = document.getElementById('activosPills');
+      if (!_selectedActivoIds.length) {
+        container.style.display = 'none';
+        container.innerHTML = '';
+        return;
+      }
+      container.style.display = 'flex';
+      container.innerHTML = _selectedActivoIds.map(id => {
+        const a = activos.find(x => x.id === id);
+        return a ? `
+          <span style="display:inline-flex; align-items:center; gap:4px; padding:3px 8px 3px 10px; background:var(--info-bg); color:var(--primary); border-radius:99px; font-size:12px; font-weight:500;">
+            ${MAINTEN.escapeHtml(a.codigo)}
+            <button type="button" onclick="toggleActivoSelection('${id}')"
+              style="border:none; background:none; cursor:pointer; color:var(--primary); font-size:15px; line-height:1; padding:0 2px; display:flex; align-items:center; opacity:0.7;"
+              onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.7'">×</button>
+          </span>` : '';
+      }).join('');
+    }
+
+    function _updateActivosLabel() {
+      const label = document.getElementById('activosMultiLabel');
+      if (!label) return;
+      if (!_selectedActivoIds.length) {
+        label.textContent = 'Seleccionar activos...';
+        label.style.color = 'var(--text-3)';
+      } else {
+        label.textContent = `${_selectedActivoIds.length} activo${_selectedActivoIds.length > 1 ? 's' : ''} seleccionado${_selectedActivoIds.length > 1 ? 's' : ''}`;
+        label.style.color = 'var(--text-1)';
+      }
+    }
+
+    function _resetActivosMultiSelect() {
+      _selectedActivoIds = [];
+      _updateActivosPills();
+      _updateActivosLabel();
+      const dd = document.getElementById('activosDropdown');
+      if (dd) dd.style.display = 'none';
+    }
+
+    function _loadActivosToMultiSelect(ids) {
+      _selectedActivoIds = Array.isArray(ids) ? ids.filter(id => activos.find(a => a.id === id)) : [];
+      _updateActivosPills();
+      _updateActivosLabel();
+    }
+
+    // Toggle campo fallo según tipo seleccionado al completar
+    function onCompTipoChange(value) {
+      const isCorrectiva = ['Correctiva', 'Emergencia'].includes(value);
+      document.getElementById('compFalloGroup').style.display = isCorrectiva ? '' : 'none';
+    }
+
+    // ════════════════════════════════════════
+    //  CHECKLIST BUILDER
+    // ════════════════════════════════════════
+    function addChecklistBuilderItem() {
+      _checklistItems.push({ id: ++_checklistIdCounter });
+      _renderChecklistBuilder();
+    }
+
+    function removeChecklistBuilderItem(id) {
+      _checklistItems = _checklistItems.filter(x => x.id !== id);
+      _renderChecklistBuilder();
+    }
+
+    function _renderChecklistBuilder() {
+      const container = document.getElementById('checklistBuilderItems');
+      if (!_checklistItems.length) {
+        container.innerHTML = '<p id="checklistBuilderEmpty" style="font-size:12px; color:var(--text-3); padding:10px 12px; margin:0;">Sin actividades. Agrega ítems con el botón.</p>';
+        return;
+      }
+      container.innerHTML = _checklistItems.map((item, i) => `
+        <div style="display:flex; align-items:center; gap:8px; padding:8px 10px; border-bottom:${i < _checklistItems.length - 1 ? '1px solid var(--border-light)' : 'none'};">
+          <span style="font-size:11px; color:var(--text-3); flex-shrink:0; width:18px; text-align:center; font-weight:600;">${i + 1}</span>
+          <input type="text" id="chkBText_${item.id}" placeholder="Descripción de la actividad..."
+            style="flex:1; font-size:13px; padding:5px 10px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); color:var(--text-1); font-family:inherit; outline:none;"
+            maxlength="200">
+          <label style="display:flex; align-items:center; gap:4px; font-size:12px; color:var(--text-2); white-space:nowrap; cursor:pointer; flex-shrink:0; user-select:none;">
+            <input type="checkbox" id="chkBReq_${item.id}" style="accent-color:var(--danger); width:14px; height:14px; cursor:pointer;">
+            Requerido
+          </label>
+          <label style="display:flex; align-items:center; gap:4px; font-size:12px; color:var(--text-2); white-space:nowrap; cursor:pointer; flex-shrink:0; user-select:none;">
+            <input type="checkbox" id="chkBFoto_${item.id}" style="accent-color:var(--primary); width:14px; height:14px; cursor:pointer;">
+            📷 Foto
+          </label>
+          <button type="button" onclick="removeChecklistBuilderItem(${item.id})"
+            style="width:22px; height:22px; display:flex; align-items:center; justify-content:center; border:none; background:none; color:var(--text-3); cursor:pointer; border-radius:var(--radius-sm); font-size:17px; flex-shrink:0; line-height:1;"
+            title="Eliminar ítem">×</button>
+        </div>
+      `).join('');
+    }
+
+    function _getChecklistFromBuilder() {
+      return _checklistItems
+        .map((item, i) => ({
+          id: i + 1,
+          texto: (document.getElementById(`chkBText_${item.id}`)?.value || '').trim(),
+          requerido: document.getElementById(`chkBReq_${item.id}`)?.checked || false,
+          requiere_foto: document.getElementById(`chkBFoto_${item.id}`)?.checked || false,
+        }))
+        .filter(item => item.texto);
+    }
+
+    function _loadChecklistToBuilder(checklist) {
+      _checklistItems = [];
+      _checklistIdCounter = 0;
+      if (!Array.isArray(checklist) || !checklist.length) {
+        _renderChecklistBuilder();
+        return;
+      }
+      checklist.forEach(() => _checklistItems.push({ id: ++_checklistIdCounter }));
+      _renderChecklistBuilder();
+      // Populate values after DOM renders
+      checklist.forEach((item, i) => {
+        const el = _checklistItems[i];
+        const textEl = document.getElementById(`chkBText_${el.id}`);
+        const reqEl  = document.getElementById(`chkBReq_${el.id}`);
+        const fotoEl = document.getElementById(`chkBFoto_${el.id}`);
+        if (textEl) textEl.value        = item.texto || '';
+        if (reqEl)  reqEl.checked       = !!item.requerido;
+        if (fotoEl) fotoEl.checked      = !!item.requiere_foto;
+      });
+    }
+
+    // ════════════════════════════════════════
     //  CREATE / EDIT MODAL
     // ════════════════════════════════════════
     function openCreateModal() {
@@ -1010,14 +1210,15 @@
       document.getElementById('formOtId').value = '';
       document.getElementById('formPrioridad').value = 'Media';
       document.getElementById('formFechaProg').value = MAINTEN.today();
-      // Reset tipo filter and restore full activo list
       document.getElementById('formFiltroTipo').value = '';
-      MAINTEN.populateSelect(document.getElementById('formActivo'),
-        activos.map(a => ({ value: a.id, label: a.codigo + ' — ' + a.nombre })), 'Seleccionar activo...');
+      _resetActivosMultiSelect();
       // Default vencimiento = +30 days
       const venc = new Date();
       venc.setDate(venc.getDate() + 30);
       document.getElementById('formFechaVenc').value = venc.toISOString().split('T')[0];
+      _checklistItems = [];
+      _checklistIdCounter = 0;
+      _renderChecklistBuilder();
       document.getElementById('btnSaveOT').textContent = 'Crear orden';
       MAINTEN.openModal('otModal');
       document.getElementById('formTitulo').focus();
@@ -1031,15 +1232,9 @@
       document.getElementById('modalTitle').textContent = 'Editar Orden: ' + o.numero;
       document.getElementById('formOtId').value = id;
       document.getElementById('formTitulo').value = o.titulo;
-      // Pre-filter activos by the type of the selected activo
-      const activoData = activos.find(a => a.id === o.activo_id);
-      const tipoId = activoData?.tipo_activo_id || '';
-      document.getElementById('formFiltroTipo').value = tipoId;
-      const filtered = tipoId ? activos.filter(a => a.tipo_activo_id === tipoId) : activos;
-      MAINTEN.populateSelect(document.getElementById('formActivo'),
-        filtered.map(a => ({ value: a.id, label: a.codigo + ' — ' + a.nombre })), 'Seleccionar activo...');
-      document.getElementById('formActivo').value = o.activo_id || '';
-      document.getElementById('formTipoOT').value = o.tipo || '';
+      document.getElementById('formFiltroTipo').value = '';
+      const editActivos = o.activo_ids?.length ? o.activo_ids : (o.activo_id ? [o.activo_id] : []);
+      _loadActivosToMultiSelect(editActivos);
       document.getElementById('formPrioridad').value = o.prioridad || 'Media';
       document.getElementById('formTecnico').value = o.tecnico_id || '';
       document.getElementById('formFechaProg').value = o.fecha_programada || '';
@@ -1050,6 +1245,10 @@
         document.getElementById('formSede').value = o.sede_id || '';
       }
 
+      let snap = o.checklist_snapshot;
+      if (typeof snap === 'string') { try { snap = JSON.parse(snap); } catch(e) { snap = []; } }
+      _loadChecklistToBuilder(Array.isArray(snap) ? snap : []);
+
       document.getElementById('btnSaveOT').textContent = 'Guardar cambios';
       MAINTEN.openModal('otModal');
     }
@@ -1057,8 +1256,8 @@
     async function saveOT() {
       const btn = document.getElementById('btnSaveOT');
       const titulo = document.getElementById('formTitulo').value.trim();
-      const activo_id = document.getElementById('formActivo').value;
-      const tipo = document.getElementById('formTipoOT').value;
+      const activo_ids = [..._selectedActivoIds];
+      const activo_id = activo_ids[0] || null;
       const prioridad = document.getElementById('formPrioridad').value;
       const tecnico_id = document.getElementById('formTecnico').value || null;
       const fecha_programada = document.getElementById('formFechaProg').value;
@@ -1067,27 +1266,27 @@
 
       // Validate
       if (!titulo) { MAINTEN.showToast('El título es obligatorio', 'error'); return; }
-      if (!activo_id) { MAINTEN.showToast('Selecciona un activo', 'error'); return; }
-      if (!tipo) { MAINTEN.showToast('Selecciona el tipo de orden', 'error'); return; }
       if (!prioridad) { MAINTEN.showToast('Selecciona la prioridad', 'error'); return; }
       if (!fecha_programada) { MAINTEN.showToast('La fecha programada es obligatoria', 'error'); return; }
       if (!fecha_vencimiento) { MAINTEN.showToast('La fecha de vencimiento es obligatoria', 'error'); return; }
 
       // Sede
       let sede_id;
-      const selectedActivo = activos.find(a => a.id === activo_id);
+      const firstActivo = activos.find(a => a.id === activo_id);
       if (MAINTEN.isAdmin()) {
         sede_id = document.getElementById('formSede').value;
         if (!sede_id) { MAINTEN.showToast('Selecciona una sede', 'error'); return; }
       } else {
-        sede_id = selectedActivo?.sede_id || MAINTEN.getSedeId();
+        sede_id = firstActivo?.sede_id || MAINTEN.getSedeId();
       }
+
+      const checklist = _getChecklistFromBuilder();
 
       const record = {
         empresa_id: MAINTEN.getEmpresaId(),
         sede_id,
         activo_id,
-        tipo,
+        activo_ids,
         prioridad,
         tecnico_id,
         titulo,
@@ -1096,6 +1295,7 @@
         fecha_vencimiento,
         periodo_anio: new Date(fecha_programada).getFullYear(),
         periodo_mes: new Date(fecha_programada).getMonth() + 1,
+        checklist_snapshot: checklist.length ? checklist : null,
       };
 
       btn.disabled = true;
@@ -1163,16 +1363,14 @@
 
       document.getElementById('compFecha').value = MAINTEN.today();
       document.getElementById('compDuracion').value = '';
-      document.getElementById('compCosto').value = '';
       document.getElementById('compDescripcion').value = '';
-      document.getElementById('compFallo').value = '';
+      const compFalloEl = document.getElementById('compFallo');
+      if (compFalloEl) compFalloEl.value = '';
 
       // Pre-select tecnico
       document.getElementById('compTecnico').value = o.tecnico_id || MAINTEN.getCurrentProfile().id;
 
-      // Show fallo field for correctivas
-      const isCorrectiva = ['Correctiva', 'Emergencia'].includes(o.tipo);
-      document.getElementById('compFalloGroup').style.display = isCorrectiva ? '' : 'none';
+      document.getElementById('compFalloGroup').style.display = 'none';
 
       // Reset photos
       compFotosFiles = [];
@@ -1231,8 +1429,8 @@
 
       const fecha = document.getElementById('compFecha').value;
       const duracion = document.getElementById('compDuracion').value;
-      const costo = document.getElementById('compCosto').value;
       const tecnico_id = document.getElementById('compTecnico').value;
+      const tipo = 'Preventiva';
       const descripcion = document.getElementById('compDescripcion').value.trim();
       const fallo = document.getElementById('compFallo').value.trim();
 
@@ -1305,9 +1503,10 @@
           const idx = parseInt(idxStr);
           if (!files.length) continue;
           const taskAdjuntos = [];
+          const taskFolder = o.activo_id || o.numero || 'sin-activo';
           for (const file of files) {
             const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-            const path = `${o.activo_id}/task${idx}_${Date.now()}_${safeName}`;
+            const path = `${taskFolder}/task${idx}_${Date.now()}_${safeName}`;
             const sb2 = MAINTEN.supabase();
             const { error: upErr } = await sb2.storage.from('revisiones').upload(path, file, { upsert: false });
             if (upErr) { console.error('Task foto upload:', upErr); continue; }
@@ -1319,10 +1518,11 @@
 
         btn.textContent = 'Completando...';
 
-        // 2. Update OT → Completada (trigger handles retraso)
+        // 2. Update OT → Completada + tipo real (trigger handles retraso)
         const { error: otErr } = await sb.from('ordenes_trabajo').update({
           estado: 'Completada',
-          tecnico_id: tecnico_id
+          tecnico_id,
+          tipo,
         }).eq('id', o.id);
 
         if (otErr) throw otErr;
@@ -1342,10 +1542,9 @@
           activo_id: o.activo_id,
           orden_trabajo_id: o.id,
           tecnico_id,
-          tipo: tipoMap[o.tipo] || 'Preventivo',
+          tipo: tipoMap[tipo] || 'Preventivo',
           fecha_realizado: fecha,
           duracion_hrs: duracion ? parseFloat(duracion) : null,
-          costo_clp: costo ? parseInt(costo) : null,
           descripcion_trabajo: descripcion,
           descripcion_fallo: fallo || null,
           checklist_completado: checklist_completado.length ? checklist_completado : null,
@@ -1633,9 +1832,10 @@
       if (!compFotosFiles.length) return [];
       const sb = MAINTEN.supabase();
       const uploaded = [];
+      const folder = activoId || completingOT?.numero || 'sin-activo';
       for (const file of compFotosFiles) {
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-        const path = `${activoId}/${Date.now()}_${safeName}`;
+        const path = `${folder}/${Date.now()}_${safeName}`;
         const { error } = await sb.storage.from('revisiones').upload(path, file, { upsert: false });
         if (error) { console.error('Upload error:', error); continue; }
         const { data: { publicUrl } } = sb.storage.from('revisiones').getPublicUrl(path);

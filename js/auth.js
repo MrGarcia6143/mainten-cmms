@@ -80,7 +80,7 @@ async function loadProfile(sb, userId) {
     .from('perfiles')
     .select(`
       *,
-      empresa:empresas ( id, nombre, rut, logo_url ),
+      empresa:empresas ( id, nombre, rut, logo_url, plan ),
       sede:sedes ( id, nombre, ciudad )
     `)
     .eq('id', userId)

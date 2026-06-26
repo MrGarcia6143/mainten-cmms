@@ -65,7 +65,6 @@ function getNavSections(rol) {
   sections.push({ label: 'PRINCIPAL', items: principalItems });
 
   const gestionItems = [NAV_ITEMS_DICT.activos, NAV_ITEMS_DICT.mantenimientos];
-  if (isSuperOrAbove) gestionItems.push(NAV_ITEMS_DICT.planes);
   gestionItems.push(NAV_ITEMS_DICT.ordenes);
   sections.push({ label: 'GESTIÓN', items: gestionItems });
 

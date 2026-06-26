@@ -271,3 +271,63 @@ ALTER TABLE auditoria_cambios ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "audit_select_admin" ON auditoria_cambios
   FOR SELECT TO authenticated
   USING (empresa_id = mi_empresa_id() AND mi_rol() = 'admin');
+
+
+-- ════════════════════════════════════════════════════════════
+--  10. TIPOS DE ACTIVO — Columna de especialidad (categoría)
+--      Agrupa tipos en: Eléctrica, Sanitaria, Redes de Incendio,
+--      Transporte Vertical, Climatización, Infraestructura.
+--      El dashboard usa este campo para los gráficos por especialidad.
+-- ════════════════════════════════════════════════════════════
+
+ALTER TABLE tipos_activo
+  ADD COLUMN IF NOT EXISTS categoria text;
+
+-- Asignación de categorías basada en activos_test.sql
+UPDATE tipos_activo SET categoria = 'Transporte Vertical'
+  WHERE nombre IN ('Ascensor');
+
+UPDATE tipos_activo SET categoria = 'Sanitario'
+  WHERE nombre IN ('Bomba', 'Cisterna', 'Grupo de Presión', 'Caldera');
+
+UPDATE tipos_activo SET categoria = 'Eléctrico'
+  WHERE nombre IN ('Tablero Eléctrico', 'Generador', 'UPS', 'Transformador', 'Luminaria Emergencia');
+
+UPDATE tipos_activo SET categoria = 'Climatización'
+  WHERE nombre IN ('Aire Acondicionado', 'Compresor');
+
+UPDATE tipos_activo SET categoria = 'Redes de Incendio'
+  WHERE nombre IN ('Motobomba CI', 'Extintor');
+
+UPDATE tipos_activo SET categoria = 'Infraestructura'
+  WHERE nombre IN ('Portón Automático', 'Puerta Cortafuego', 'Sistema de Seguridad', 'Planta de Tratamiento', 'Sistema de Riego');
+
+
+-- ════════════════════════════════════════════════════════════
+--  11. TABLA empresas — Plan de suscripción
+--      Starter (default): 8 usuarios, 150 activos, sin auto-planes
+--      Professional: 25 usuarios, 500 activos, auto-planes, KPIs, PDF
+--      Corporate: ilimitado, ranking multi-sede, reporting ejecutivo
+-- ════════════════════════════════════════════════════════════
+
+ALTER TABLE empresas
+  ADD COLUMN IF NOT EXISTS plan text NOT NULL DEFAULT 'starter'
+  CONSTRAINT empresas_plan_check CHECK (plan IN ('starter', 'professional', 'corporate'));
+
+
+-- ════════════════════════════════════════════════════════════
+--  12. RLS — Políticas faltantes en tabla empresas
+--      La tabla tenía RLS habilitado pero sin policies,
+--      lo que bloqueaba todo acceso a usuarios autenticados.
+-- ════════════════════════════════════════════════════════════
+
+-- Cada usuario puede leer solo su propia empresa
+CREATE POLICY empresas_select ON empresas
+  FOR SELECT TO authenticated
+  USING (id = mi_empresa_id());
+
+-- Solo admins pueden actualizar datos de su empresa (nombre, rut, logo)
+CREATE POLICY empresas_update ON empresas
+  FOR UPDATE TO authenticated
+  USING (id = mi_empresa_id() AND mi_rol() = 'admin')
+  WITH CHECK (id = mi_empresa_id() AND mi_rol() = 'admin');
