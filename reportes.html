@@ -111,7 +111,7 @@
           </div>
           <div class="quick-report-actions">
             <button class="btn btn-outline btn-sm" onclick="quickExcel('proveedores')">↓ Excel</button>
-            <button class="btn btn-danger btn-sm" onclick="quickPDF('proveedores')">↓ PDF</button>
+            <button class="btn btn-danger btn-sm" onclick="guardedPDF('proveedores')">↓ PDF</button>
           </div>
         </div>
         <div class="quick-report-card">
@@ -124,7 +124,7 @@
           </div>
           <div class="quick-report-actions">
             <button class="btn btn-outline btn-sm" onclick="quickExcel('correctivos')">↓ Excel</button>
-            <button class="btn btn-danger btn-sm" onclick="quickPDF('correctivos')">↓ PDF</button>
+            <button class="btn btn-danger btn-sm" onclick="guardedPDF('correctivos')">↓ PDF</button>
           </div>
         </div>
         <div class="quick-report-card">
@@ -137,7 +137,7 @@
           </div>
           <div class="quick-report-actions">
             <button class="btn btn-outline btn-sm" onclick="quickExcel('ot_completadas')">↓ Excel</button>
-            <button class="btn btn-danger btn-sm" onclick="quickPDF('ot_completadas')">↓ PDF</button>
+            <button class="btn btn-danger btn-sm" onclick="guardedPDF('ot_completadas')">↓ PDF</button>
           </div>
         </div>
         <div class="quick-report-card">
@@ -150,7 +150,7 @@
           </div>
           <div class="quick-report-actions">
             <button class="btn btn-outline btn-sm" onclick="quickExcel('gastos')">↓ Excel</button>
-            <button class="btn btn-danger btn-sm" onclick="quickPDF('gastos')">↓ PDF</button>
+            <button class="btn btn-danger btn-sm" onclick="guardedPDF('gastos')">↓ PDF</button>
           </div>
         </div>
       </div>
@@ -210,7 +210,7 @@
         </div>
         <div class="custom-form-actions">
           <button class="btn btn-outline" onclick="customDownload('excel')">Descargar Excel</button>
-          <button class="btn btn-primary" onclick="customDownload('pdf')">Generar PDF</button>
+          <button class="btn btn-primary" onclick="guardedCustomPDF()">Generar PDF</button>
         </div>
       </div>
 
@@ -220,6 +220,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script type="module">
   import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   window.supabase = { createClient };
@@ -227,6 +228,7 @@
   <script src="js/config.js"></script>
   <script src="js/supabase-client.js"></script>
   <script src="js/auth.js"></script>
+  <script src="js/plan.js"></script>
   <script src="js/nav.js"></script>
   <script src="js/utils.js"></script>
 
@@ -239,6 +241,22 @@
     let tiposActivo = [];
     let ultimosPreventivoData = [];
     let currentProfile = null;
+
+    function guardedPDF(type) {
+      if (!MAINTEN.canDo('canPDFExport')) {
+        MAINTEN.showToast(MAINTEN.planLockMsg('canPDFExport'), 'error');
+        return;
+      }
+      quickPDF(type);
+    }
+
+    function guardedCustomPDF() {
+      if (!MAINTEN.canDo('canPDFExport')) {
+        MAINTEN.showToast(MAINTEN.planLockMsg('canPDFExport'), 'error');
+        return;
+      }
+      customDownload('pdf');
+    }
 
     MAINTEN.initPage({ navId: 'reportes', roles: ['admin', 'supervisor'] }).then(async ({ profile }) => {
       if (!profile) {
@@ -338,8 +356,9 @@
     function renderReports(anio, sedeFilter) {
       const grid = document.getElementById('reportGrid');
 
-      // Mostrar ranking solo cuando el admin ve todas las sedes
-      const showRanking = MAINTEN.isAdmin() && !sedeFilter;
+      // Mostrar ranking solo cuando el admin ve todas las sedes y el plan es Corporate
+      const showRanking = MAINTEN.isAdmin() && !sedeFilter && MAINTEN.canDo('canMultiSedeRanking');
+      const showRankingLocked = MAINTEN.isAdmin() && !sedeFilter && !MAINTEN.canDo('canMultiSedeRanking');
       // Subtítulo de sede para supervisor o cuando admin filtra
       const sedeNombre = sedeFilter && cumplimientoData.length > 0
         ? ` — ${cumplimientoData[0].sede_nombre}`
@@ -440,17 +459,55 @@
         <div class="report-card full-width">
           <div class="report-card-title">Resumen ${anio}${MAINTEN.escapeHtml(sedeNombre)}</div>
           <div class="kpi-grid" style="margin-bottom:0;">
-            <div class="kpi-card"><div class="kpi-icon blue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div><div class="kpi-data"><div class="kpi-value">${totalReg}</div><div class="kpi-label">Mantenimientos</div></div></div>
-            <div class="kpi-card"><div class="kpi-icon green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><div class="kpi-data"><div class="kpi-value" style="color:${MAINTEN.semaphoreColor(avgCumplimiento)};">${MAINTEN.formatPercent(avgCumplimiento)}</div><div class="kpi-label">Cumplimiento promedio</div></div></div>
-            <div class="kpi-card"><div class="kpi-icon amber"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><div class="kpi-data"><div class="kpi-value">${otTotal}</div><div class="kpi-label">Órdenes de trabajo</div><div class="kpi-trend">${otCompletas} completadas · ${otVencidas} vencidas</div></div></div>
-            <div class="kpi-card"><div class="kpi-icon primary"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="kpi-data"><div class="kpi-value">${MAINTEN.formatHours(totalHrs)}</div><div class="kpi-label">Horas trabajadas</div></div></div>
-            <div class="kpi-card"><div class="kpi-icon red"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><div class="kpi-data"><div class="kpi-value">${MAINTEN.formatCLP(totalCost)}</div><div class="kpi-label">Costo total</div></div></div>
+            <div class="kpi-card" style="border-top:3px solid var(--info);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                <span style="font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-2);">Mantenimientos</span>
+                <div class="kpi-icon blue"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+              </div>
+              <div class="kpi-value">${totalReg}</div>
+              <div class="kpi-bottom"><span class="kpi-trend neutral">Año ${anio}</span></div>
+            </div>
+            <div class="kpi-card" style="border-top:3px solid ${MAINTEN.semaphoreColor(avgCumplimiento)};">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                <span style="font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-2);">Cumplimiento promedio</span>
+                <div class="kpi-icon green"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+              </div>
+              <div class="kpi-value" style="color:${MAINTEN.semaphoreColor(avgCumplimiento)};">${MAINTEN.formatPercent(avgCumplimiento)}</div>
+              <div class="kpi-bottom"><span class="kpi-trend ${avgCumplimiento >= 90 ? 'up' : avgCumplimiento >= 70 ? 'neutral' : 'down'}">${avgCumplimiento >= 90 ? '↑ En objetivo' : avgCumplimiento >= 70 ? 'Dentro del rango' : '↓ Bajo el objetivo'}</span></div>
+            </div>
+            <div class="kpi-card" style="border-top:3px solid var(--warning);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                <span style="font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-2);">Órdenes de trabajo</span>
+                <div class="kpi-icon amber"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+              </div>
+              <div class="kpi-value">${otTotal}</div>
+              <div class="kpi-bottom"><span class="kpi-trend neutral">${otCompletas} completadas · <span style="color:var(--danger);">${otVencidas} vencidas</span></span></div>
+            </div>
+            <div class="kpi-card" style="border-top:3px solid var(--primary);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                <span style="font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-2);">Horas trabajadas</span>
+                <div class="kpi-icon primary"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+              </div>
+              <div class="kpi-value">${MAINTEN.formatHours(totalHrs)}</div>
+              <div class="kpi-bottom"><span class="kpi-trend neutral">Horas de intervención</span></div>
+            </div>
+            <div class="kpi-card" style="border-top:3px solid var(--danger);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                <span style="font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-2);">Costo total</span>
+                <div class="kpi-icon red"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+              </div>
+              <div class="kpi-value">${MAINTEN.formatCLP(totalCost)}</div>
+              <div class="kpi-bottom"><span class="kpi-trend neutral">Mantenimientos con costo</span></div>
+            </div>
           </div>
         </div>
 
         ${showRanking ? `<div class="report-card full-width">
           <div class="report-card-title">Ranking de sedes</div>
           ${rankHTML}
+        </div>` : showRankingLocked ? `<div class="report-card full-width">
+          <div class="report-card-title">Ranking de sedes</div>
+          ${MAINTEN.planLockedCard('canMultiSedeRanking', 'Ranking Multi-Sede')}
         </div>` : ''}
 
         <div style="grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px;">
@@ -482,11 +539,30 @@
 
     function exportReport() {
       const anio = document.getElementById('filterAnio').value;
-      const rows = [['Sede', 'Cumplimiento %', 'Activos', 'Esperadas', 'Realizadas', 'Atrasados', 'Al día']];
-      cumplimientoData.forEach(c => {
-        rows.push([c.sede_nombre, c.pct_cumplimiento, c.total_activos, c.total_esperadas, c.total_realizadas, c.activos_atrasados, c.activos_al_dia]);
+      const NCOLS = 7;
+      const wb = XLSX.utils.book_new();
+      const ws = {};
+      let row = xlTitleBlock(ws, 'Cumplimiento por Sede', anio, NCOLS);
+      const hdrs = ['Sede', 'Cumplimiento %', 'Total Activos', 'Esperadas', 'Realizadas', 'Atrasados', 'Al día'];
+      hdrs.forEach((h, c) => xlCell(ws, row, c, h, XS.colHdr));
+      row++;
+      cumplimientoData.forEach((c, i) => {
+        const pct = Number(c.pct_cumplimiento) || 0;
+        const pctSt = pct >= 90 ? XS.green : pct >= 70 ? XS.amber : XS.red;
+        const b = i % 2 === 0;
+        xlCell(ws, row, 0, c.sede_nombre,          b ? XS.even  : XS.odd);
+        xlCell(ws, row, 1, pct + '%',               pctSt);
+        xlCell(ws, row, 2, c.total_activos,         b ? XS.evenC : XS.oddC);
+        xlCell(ws, row, 3, c.total_esperadas,       b ? XS.evenC : XS.oddC);
+        xlCell(ws, row, 4, c.total_realizadas,      b ? XS.evenC : XS.oddC);
+        xlCell(ws, row, 5, c.activos_atrasados,     b ? XS.evenC : XS.oddC);
+        xlCell(ws, row, 6, c.activos_al_dia,        b ? XS.evenC : XS.oddC);
+        row++;
       });
-      MAINTEN.downloadCSV(rows, `reporte_cumplimiento_${anio}.csv`);
+      xlFinalize(ws, row, NCOLS);
+      ws['!cols'] = [{ wch: 28 },{ wch: 14 },{ wch: 14 },{ wch: 12 },{ wch: 12 },{ wch: 12 },{ wch: 10 }];
+      XLSX.utils.book_append_sheet(wb, ws, 'Cumplimiento');
+      XLSX.writeFile(wb, `reporte_cumplimiento_${anio}.xlsx`);
       MAINTEN.showToast('Reporte exportado', 'success');
     }
 
@@ -501,6 +577,76 @@
       const y = new Date().getFullYear();
       document.getElementById('crDesde').value = `${y}-01-01`;
       document.getElementById('crHasta').value = `${y}-12-31`;
+    }
+
+    // ── XLSX helpers ──
+    const XS = {
+      title:    { font: { sz: 14, bold: true, color: { rgb: 'FFFFFF' } }, fill: { patternType: 'solid', fgColor: { rgb: '1E3A5F' } }, alignment: { horizontal: 'center', vertical: 'center' } },
+      subtitle: { font: { sz: 10, italic: true, color: { rgb: '64748B' } }, fill: { patternType: 'solid', fgColor: { rgb: 'F1F5F9' } }, alignment: { horizontal: 'center' } },
+      sectionHdr: { font: { sz: 10, bold: true, color: { rgb: 'FFFFFF' } }, fill: { patternType: 'solid', fgColor: { rgb: '2563EB' } } },
+      kpiLabel: { font: { sz: 10, bold: true, color: { rgb: '1E3A5F' } }, fill: { patternType: 'solid', fgColor: { rgb: 'DBEAFE' } } },
+      kpiValue: { font: { sz: 11, bold: true, color: { rgb: '1D4ED8' } }, fill: { patternType: 'solid', fgColor: { rgb: 'EFF6FF' } } },
+      colHdr: { font: { sz: 10, bold: true, color: { rgb: 'FFFFFF' } }, fill: { patternType: 'solid', fgColor: { rgb: '1E3A5F' } }, alignment: { horizontal: 'center', wrapText: true } },
+      even:  { font: { sz: 10 }, fill: { patternType: 'solid', fgColor: { rgb: 'F8FAFC' } } },
+      odd:   { font: { sz: 10 }, fill: { patternType: 'solid', fgColor: { rgb: 'FFFFFF' } } },
+      evenC: { font: { sz: 10 }, fill: { patternType: 'solid', fgColor: { rgb: 'F8FAFC' } }, alignment: { horizontal: 'center' } },
+      oddC:  { font: { sz: 10 }, fill: { patternType: 'solid', fgColor: { rgb: 'FFFFFF' } }, alignment: { horizontal: 'center' } },
+      evenR: { font: { sz: 10 }, fill: { patternType: 'solid', fgColor: { rgb: 'F8FAFC' } }, alignment: { horizontal: 'right' } },
+      oddR:  { font: { sz: 10 }, fill: { patternType: 'solid', fgColor: { rgb: 'FFFFFF' } }, alignment: { horizontal: 'right' } },
+      green: { font: { sz: 10, bold: true, color: { rgb: '166534' } }, fill: { patternType: 'solid', fgColor: { rgb: 'DCFCE7' } }, alignment: { horizontal: 'center' } },
+      red:   { font: { sz: 10, bold: true, color: { rgb: '991B1B' } }, fill: { patternType: 'solid', fgColor: { rgb: 'FEE2E2' } }, alignment: { horizontal: 'center' } },
+      amber: { font: { sz: 10, bold: true, color: { rgb: '92400E' } }, fill: { patternType: 'solid', fgColor: { rgb: 'FEF3C7' } }, alignment: { horizontal: 'center' } },
+    };
+
+    function xlCell(ws, r, c, v, s) {
+      const addr = XLSX.utils.encode_cell({ r, c });
+      const t = typeof v === 'number' ? 'n' : 's';
+      ws[addr] = { v: (v === null || v === undefined) ? '' : v, t, s };
+    }
+
+    function xlMerge(ws, r1, c1, r2, c2) {
+      if (!ws['!merges']) ws['!merges'] = [];
+      ws['!merges'].push({ s: { r: r1, c: c1 }, e: { r: r2, c: c2 } });
+    }
+
+    function xlTitleBlock(ws, titulo, anio, ncols) {
+      xlMerge(ws, 0, 0, 0, ncols - 1);
+      xlCell(ws, 0, 0, `${titulo} — ${anio}`, XS.title);
+      xlMerge(ws, 1, 0, 1, ncols - 1);
+      xlCell(ws, 1, 0, `Generado: ${new Date().toLocaleDateString('es-CL')}`, XS.subtitle);
+      return 3; // next row after blank
+    }
+
+    function xlKpiBlock(ws, row, kpis, ncols) {
+      xlMerge(ws, row, 0, row, ncols - 1);
+      xlCell(ws, row, 0, 'RESUMEN', XS.sectionHdr);
+      row++;
+      kpis.forEach(([lbl, val]) => {
+        xlCell(ws, row, 0, lbl, XS.kpiLabel);
+        xlMerge(ws, row, 1, row, ncols - 1);
+        xlCell(ws, row, 1, val, XS.kpiValue);
+        row++;
+      });
+      return row + 1; // +1 blank row
+    }
+
+    function xlTableBlock(ws, row, titulo, headers, dataRows, ncols) {
+      xlMerge(ws, row, 0, row, ncols - 1);
+      xlCell(ws, row, 0, titulo, XS.sectionHdr);
+      row++;
+      headers.forEach((h, c) => xlCell(ws, row, c, h, XS.colHdr));
+      row++;
+      dataRows.forEach((cells, i) => {
+        cells.forEach(([c, v, s]) => xlCell(ws, row, c, v, s || (i % 2 === 0 ? XS.even : XS.odd)));
+        row++;
+      });
+      return row;
+    }
+
+    function xlFinalize(ws, lastRow, ncols) {
+      ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: lastRow - 1, c: ncols - 1 } });
+      ws['!rows'] = ws['!rows'] || [];
+      ws['!rows'][0] = { hpt: 26 };
     }
 
     // ── Quick downloads ──
@@ -526,15 +672,12 @@
         if (activosRes.error) throw activosRes.error;
         if (registrosRes.error) throw registrosRes.error;
 
-        // Sembrar desde TODOS los activos para que cada proveedor aparezca aunque no tenga registros
         const grupos = {};
         (activosRes.data || []).forEach(a => {
           const prov = a.proveedor || 'Sin proveedor';
           if (!grupos[prov]) grupos[prov] = { nombre: prov, total: 0, completados: 0, costo: 0, horas: 0, activos: new Set() };
           if (a.codigo) grupos[prov].activos.add(a.codigo);
         });
-
-        // Encimar los registros de mantenimiento del período
         (registrosRes.data || []).forEach(r => {
           const prov = r.activo?.proveedor || 'Sin proveedor';
           if (!grupos[prov]) grupos[prov] = { nombre: prov, total: 0, completados: 0, costo: 0, horas: 0, activos: new Set() };
@@ -545,11 +688,47 @@
           if (r.activo?.codigo) grupos[prov].activos.add(r.activo.codigo);
         });
 
-        const rows = [['Proveedor', 'Planificados', 'Completados', '% Cumplimiento', 'Horas', 'Costo Total (CLP)', 'N° Activos']];
-        Object.values(grupos).sort((a, b) => b.completados - a.completados).forEach(g => {
-          rows.push([g.nombre, g.total, g.completados, g.total > 0 ? ((g.completados / g.total) * 100).toFixed(1) + '%' : 'Sin registros', g.horas.toFixed(1), g.costo, g.activos.size]);
+        const sorted     = Object.values(grupos).sort((a, b) => b.completados - a.completados);
+        const totalMant  = sorted.reduce((s, g) => s + g.total, 0);
+        const totalComp  = sorted.reduce((s, g) => s + g.completados, 0);
+        const avgPct     = totalMant > 0 ? ((totalComp / totalMant) * 100).toFixed(1) : '0.0';
+        const totalCosto = sorted.reduce((s, g) => s + g.costo, 0);
+
+        const NCOLS = 7;
+        const wb = XLSX.utils.book_new();
+        const ws = {};
+
+        let row = xlTitleBlock(ws, 'Cumplimiento de Proveedores', anio, NCOLS);
+        row = xlKpiBlock(ws, row, [
+          ['Proveedores', sorted.length],
+          ['Mantenimientos planificados', totalMant],
+          ['Mantenimientos completados', totalComp],
+          ['% Cumplimiento promedio', avgPct + '%'],
+          ['Costo total (CLP)', MAINTEN.formatCLP(totalCosto)],
+        ], NCOLS);
+
+        const hdrs = ['Proveedor', 'Planificados', 'Completados', '% Cumplimiento', 'Horas (hrs)', 'Costo Total (CLP)', 'N° Activos'];
+        const dataRows = sorted.map((g, i) => {
+          const pct    = g.total > 0 ? ((g.completados / g.total) * 100).toFixed(1) : null;
+          const pctTxt = pct === null ? 'Sin registros' : pct + '%';
+          const pctSt  = pct === null ? XS.amber : parseFloat(pct) >= 90 ? XS.green : parseFloat(pct) >= 70 ? XS.amber : XS.red;
+          const b = i % 2 === 0;
+          return [
+            [0, g.nombre,              b ? XS.even  : XS.odd],
+            [1, g.total,               b ? XS.evenC : XS.oddC],
+            [2, g.completados,         b ? XS.evenC : XS.oddC],
+            [3, pctTxt,                pctSt],
+            [4, parseFloat(g.horas.toFixed(1)), b ? XS.evenR : XS.oddR],
+            [5, g.costo,               b ? { ...XS.evenR, numFmt: '#,##0' } : { ...XS.oddR, numFmt: '#,##0' }],
+            [6, g.activos.size,        b ? XS.evenC : XS.oddC],
+          ];
         });
-        MAINTEN.downloadCSV(rows, `cumplimiento_proveedores_${anio}.csv`);
+        row = xlTableBlock(ws, row, 'DETALLE POR PROVEEDOR', hdrs, dataRows, NCOLS);
+
+        xlFinalize(ws, row, NCOLS);
+        ws['!cols'] = [{ wch: 30 },{ wch: 13 },{ wch: 13 },{ wch: 16 },{ wch: 12 },{ wch: 20 },{ wch: 11 }];
+        XLSX.utils.book_append_sheet(wb, ws, 'Proveedores');
+        XLSX.writeFile(wb, `cumplimiento_proveedores_${anio}.xlsx`);
         MAINTEN.showToast('Reporte descargado', 'success');
       } catch (err) { console.error(err); MAINTEN.showToast('Error al generar reporte', 'error'); }
     }
@@ -562,15 +741,68 @@
           .select('fecha_realizado, descripcion_trabajo, costo_clp, duracion_hrs, activo:activos(codigo, nombre, area), tecnico:perfiles(nombre, apellido)')
           .eq('tipo', 'Correctivo')
           .gte('fecha_realizado', `${anio}-01-01`).lte('fecha_realizado', `${anio}-12-31`)
-          .order('fecha_realizado', { ascending: false });
+          .order('costo_clp', { ascending: false });
         if (error) throw error;
-        const rows = [['Fecha', 'Activo (Código)', 'Activo (Nombre)', 'Área', 'Técnico', 'Descripción', 'Duración (hrs)', 'Costo (CLP)']];
-        (data || []).forEach(r => rows.push([
-          r.fecha_realizado, r.activo?.codigo || '—', r.activo?.nombre || '—', r.activo?.area || '—',
-          r.tecnico ? `${r.tecnico.nombre || ''} ${r.tecnico.apellido || ''}`.trim() : '—',
-          r.descripcion_trabajo || '—', r.duracion_hrs || 0, r.costo_clp || 0
-        ]));
-        MAINTEN.downloadCSV(rows, `correctivos_${anio}.csv`);
+
+        const rankMap = {};
+        (data || []).forEach(r => {
+          const key = r.activo?.codigo || 'SIN';
+          if (!rankMap[key]) rankMap[key] = { codigo: key, nombre: r.activo?.nombre || '—', count: 0, costo: 0 };
+          rankMap[key].count++;
+          rankMap[key].costo += Number(r.costo_clp) || 0;
+        });
+        const ranking    = Object.values(rankMap).sort((a, b) => b.count - a.count);
+        const totalCorr  = data?.length || 0;
+        const totalCosto = (data || []).reduce((s, r) => s + (Number(r.costo_clp) || 0), 0);
+        const totalHrs   = (data || []).reduce((s, r) => s + (Number(r.duracion_hrs) || 0), 0);
+
+        const NCOLS = 8;
+        const wb = XLSX.utils.book_new();
+        const ws = {};
+
+        let row = xlTitleBlock(ws, 'Mantenimientos Correctivos', anio, NCOLS);
+        row = xlKpiBlock(ws, row, [
+          ['Total correctivos', totalCorr],
+          ['Activos afectados', ranking.length],
+          ['Horas de intervención', totalHrs.toFixed(1) + ' hrs'],
+          ['Costo total (CLP)', MAINTEN.formatCLP(totalCosto)],
+        ], NCOLS);
+
+        // Ranking sheet section
+        const rankHdrs  = ['Código', 'Activo', 'N° Correctivos', 'Costo Acumulado (CLP)'];
+        const rankRows  = ranking.slice(0, 15).map((r, i) => {
+          const b = i % 2 === 0;
+          return [
+            [0, r.codigo, b ? XS.evenC : XS.oddC],
+            [1, r.nombre, b ? XS.even  : XS.odd],
+            [2, r.count,  b ? XS.evenC : XS.oddC],
+            [3, r.costo,  b ? { ...XS.evenR, numFmt: '#,##0' } : { ...XS.oddR, numFmt: '#,##0' }],
+          ];
+        });
+        row = xlTableBlock(ws, row, 'RANKING — EQUIPOS CON MÁS CORRECTIVOS (TOP 15)', rankHdrs, rankRows, NCOLS);
+        row++;
+
+        const detHdrs = ['Fecha', 'Código', 'Activo', 'Área', 'Técnico', 'Descripción', 'Duración (hrs)', 'Costo (CLP)'];
+        const detRows = (data || []).map((r, i) => {
+          const tec = r.tecnico ? `${r.tecnico.nombre || ''} ${r.tecnico.apellido || ''}`.trim() : '—';
+          const b = i % 2 === 0;
+          return [
+            [0, r.fecha_realizado || '—',   b ? XS.evenC : XS.oddC],
+            [1, r.activo?.codigo || '—',    b ? XS.evenC : XS.oddC],
+            [2, r.activo?.nombre || '—',    b ? XS.even  : XS.odd],
+            [3, r.activo?.area  || '—',     b ? XS.even  : XS.odd],
+            [4, tec,                        b ? XS.even  : XS.odd],
+            [5, r.descripcion_trabajo || '—', b ? XS.even : XS.odd],
+            [6, Number(r.duracion_hrs) || 0,  b ? XS.evenR : XS.oddR],
+            [7, Number(r.costo_clp)   || 0,   b ? { ...XS.evenR, numFmt: '#,##0' } : { ...XS.oddR, numFmt: '#,##0' }],
+          ];
+        });
+        row = xlTableBlock(ws, row, 'DETALLE DE INTERVENCIONES', detHdrs, detRows, NCOLS);
+
+        xlFinalize(ws, row, NCOLS);
+        ws['!cols'] = [{ wch: 12 },{ wch: 12 },{ wch: 30 },{ wch: 18 },{ wch: 22 },{ wch: 40 },{ wch: 14 },{ wch: 16 }];
+        XLSX.utils.book_append_sheet(wb, ws, 'Correctivos');
+        XLSX.writeFile(wb, `correctivos_${anio}.xlsx`);
         MAINTEN.showToast('Reporte descargado', 'success');
       } catch (err) { console.error(err); MAINTEN.showToast('Error al generar reporte', 'error'); }
     }
@@ -580,17 +812,78 @@
       try {
         const { data, error } = await MAINTEN.supabase()
           .from('ordenes_trabajo')
-          .select('fecha_programada, fecha_completada, tipo, prioridad, dias_retraso, completada_con_retraso, activo:activos(codigo, nombre), sede:sedes(nombre)')
+          .select('fecha_programada, fecha_completada, tipo, prioridad, completada_con_retraso, dias_retraso, periodo_mes, activo:activos(codigo, nombre), sede:sedes(nombre)')
           .eq('estado', 'Completada').eq('periodo_anio', anio)
           .order('fecha_completada', { ascending: false });
         if (error) throw error;
-        const rows = [['Activo', 'Tipo', 'Prioridad', 'Sede', 'Fecha Programada', 'Fecha Completada', 'Con Retraso', 'Días Retraso']];
-        (data || []).forEach(o => rows.push([
-          o.activo?.nombre || '—', o.tipo, o.prioridad, o.sede?.nombre || '—',
-          o.fecha_programada, o.fecha_completada || '—',
-          o.completada_con_retraso ? 'Sí' : 'No', o.dias_retraso || 0
-        ]));
-        MAINTEN.downloadCSV(rows, `ot_completadas_${anio}.csv`);
+
+        const total      = data?.length || 0;
+        const conRetraso = (data || []).filter(o => o.completada_con_retraso).length;
+        const aTiempo    = total - conRetraso;
+        const pctT       = total > 0 ? ((aTiempo / total) * 100).toFixed(1) : '0.0';
+
+        const MESES_ES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+        const porMes = {};
+        for (let m = 1; m <= 12; m++) porMes[m] = 0;
+        (data || []).forEach(o => {
+          const m = o.periodo_mes || (o.fecha_completada ? new Date(o.fecha_completada).getMonth() + 1 : null);
+          if (m && porMes[m] !== undefined) porMes[m]++;
+        });
+
+        const NCOLS = 8;
+        const wb = XLSX.utils.book_new();
+        const ws = {};
+
+        let row = xlTitleBlock(ws, 'OTs Completadas', anio, NCOLS);
+        row = xlKpiBlock(ws, row, [
+          ['OTs completadas', total],
+          ['Completadas a tiempo', aTiempo],
+          ['Completadas con retraso', conRetraso],
+          ['% completadas a tiempo', pctT + '%'],
+        ], NCOLS);
+
+        // Resumen mensual
+        const mesHdrs = ['Mes', 'OTs Completadas'];
+        const mesRows = Object.entries(porMes).map(([m, count], i) => {
+          const b = i % 2 === 0;
+          return [
+            [0, MESES_ES[parseInt(m) - 1], b ? XS.even : XS.odd],
+            [1, count, b ? XS.evenC : XS.oddC],
+          ];
+        });
+        // Use only 2 cols for this mini-table but keep ref to full ncols for section header
+        xlMerge(ws, row, 0, row, NCOLS - 1);
+        xlCell(ws, row, 0, 'EVOLUCIÓN MENSUAL', XS.sectionHdr);
+        row++;
+        mesHdrs.forEach((h, c) => xlCell(ws, row, c, h, XS.colHdr));
+        row++;
+        mesRows.forEach((cells, i) => {
+          cells.forEach(([c, v, s]) => xlCell(ws, row, c, v, s));
+          row++;
+        });
+        row++;
+
+        const detHdrs = ['Código', 'Activo', 'Tipo', 'Prioridad', 'Sede', 'F. Programada', 'F. Completada', 'Con Retraso'];
+        const detRows = (data || []).map((o, i) => {
+          const b = i % 2 === 0;
+          const retrasoSt = o.completada_con_retraso ? XS.red : XS.green;
+          return [
+            [0, o.activo?.codigo || '—',                     b ? XS.evenC : XS.oddC],
+            [1, o.activo?.nombre || '—',                     b ? XS.even  : XS.odd],
+            [2, o.tipo || '—',                               b ? XS.evenC : XS.oddC],
+            [3, o.prioridad || '—',                          b ? XS.evenC : XS.oddC],
+            [4, o.sede?.nombre || '—',                       b ? XS.even  : XS.odd],
+            [5, o.fecha_programada || '—',                   b ? XS.evenC : XS.oddC],
+            [6, o.fecha_completada ? String(o.fecha_completada).substring(0, 10) : '—', b ? XS.evenC : XS.oddC],
+            [7, o.completada_con_retraso ? 'Sí' : 'No',     retrasoSt],
+          ];
+        });
+        row = xlTableBlock(ws, row, 'DETALLE DE OTs COMPLETADAS', detHdrs, detRows, NCOLS);
+
+        xlFinalize(ws, row, NCOLS);
+        ws['!cols'] = [{ wch: 12 },{ wch: 30 },{ wch: 14 },{ wch: 12 },{ wch: 20 },{ wch: 16 },{ wch: 16 },{ wch: 13 }];
+        XLSX.utils.book_append_sheet(wb, ws, 'OTs Completadas');
+        XLSX.writeFile(wb, `ot_completadas_${anio}.xlsx`);
         MAINTEN.showToast('Reporte descargado', 'success');
       } catch (err) { console.error(err); MAINTEN.showToast('Error al generar reporte', 'error'); }
     }
@@ -604,12 +897,106 @@
           .gte('fecha_realizado', `${anio}-01-01`).lte('fecha_realizado', `${anio}-12-31`)
           .gt('costo_clp', 0).order('costo_clp', { ascending: false });
         if (error) throw error;
-        const rows = [['Mes', 'Activo', 'Tipo Activo', 'Tipo Mantención', 'Costo (CLP)']];
-        (data || []).forEach(r => rows.push([
-          r.fecha_realizado ? r.fecha_realizado.substring(0, 7) : '—',
-          r.activo?.nombre || '—', r.activo?.tipo_activo?.nombre || '—', r.tipo, r.costo_clp || 0
-        ]));
-        MAINTEN.downloadCSV(rows, `gastos_${anio}.csv`);
+
+        const MESES_ES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+        const gastoPorMes = {};
+        for (let m = 0; m < 12; m++) gastoPorMes[m] = 0;
+        (data || []).forEach(r => {
+          if (r.fecha_realizado) gastoPorMes[new Date(r.fecha_realizado + 'T00:00:00').getMonth()] += Number(r.costo_clp) || 0;
+        });
+
+        const activoMap = {};
+        (data || []).forEach(r => { const n = r.activo?.nombre || '—'; activoMap[n] = (activoMap[n] || 0) + (Number(r.costo_clp) || 0); });
+        const topActivos = Object.entries(activoMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+
+        const tipoMap = {};
+        (data || []).forEach(r => { const t = r.activo?.tipo_activo?.nombre || 'Sin tipo'; tipoMap[t] = (tipoMap[t] || 0) + (Number(r.costo_clp) || 0); });
+        const topTipos   = Object.entries(tipoMap).sort((a, b) => b[1] - a[1]);
+        const totalGasto = topTipos.reduce((s, [, v]) => s + v, 0);
+
+        const NCOLS = 5;
+        const wb = XLSX.utils.book_new();
+        const ws = {};
+
+        let row = xlTitleBlock(ws, 'Reporte de Gastos', anio, NCOLS);
+        row = xlKpiBlock(ws, row, [
+          ['Gasto total (CLP)', MAINTEN.formatCLP(totalGasto)],
+          ['Registros con costo', data?.length || 0],
+          ['Activos con gasto', Object.keys(activoMap).length],
+          ['Mayor gasto — activo', topActivos.length > 0 ? MAINTEN.formatCLP(topActivos[0][1]) : '—'],
+        ], NCOLS);
+
+        // Desglose mensual
+        const mesHdrs = ['Mes', 'Gasto (CLP)'];
+        const mesRows = Object.entries(gastoPorMes).map(([m, costo], i) => {
+          const b = i % 2 === 0;
+          return [
+            [0, MESES_ES[parseInt(m)], b ? XS.even  : XS.odd],
+            [1, costo,                  b ? { ...XS.evenR, numFmt: '#,##0' } : { ...XS.oddR, numFmt: '#,##0' }],
+          ];
+        });
+        xlMerge(ws, row, 0, row, NCOLS - 1);
+        xlCell(ws, row, 0, 'DESGLOSE POR MES', XS.sectionHdr);
+        row++;
+        mesHdrs.forEach((h, c) => xlCell(ws, row, c, h, XS.colHdr));
+        row++;
+        mesRows.forEach((cells) => { cells.forEach(([c, v, s]) => xlCell(ws, row, c, v, s)); row++; });
+        row++;
+
+        // Top activos
+        const actHdrs = ['Activo', 'Costo Total (CLP)'];
+        const actRows = topActivos.map(([nombre, costo], i) => {
+          const b = i % 2 === 0;
+          return [
+            [0, nombre, b ? XS.even : XS.odd],
+            [1, costo,  b ? { ...XS.evenR, numFmt: '#,##0' } : { ...XS.oddR, numFmt: '#,##0' }],
+          ];
+        });
+        xlMerge(ws, row, 0, row, NCOLS - 1);
+        xlCell(ws, row, 0, 'ACTIVOS CON MAYOR INVERSIÓN (TOP 10)', XS.sectionHdr);
+        row++;
+        actHdrs.forEach((h, c) => xlCell(ws, row, c, h, XS.colHdr));
+        row++;
+        actRows.forEach((cells) => { cells.forEach(([c, v, s]) => xlCell(ws, row, c, v, s)); row++; });
+        row++;
+
+        // Distribución por tipo
+        const tipoHdrs = ['Tipo de Activo', 'Costo (CLP)', '% del total'];
+        const tipoRows = topTipos.map(([tipo, costo], i) => {
+          const b = i % 2 === 0;
+          const pct = totalGasto > 0 ? ((costo / totalGasto) * 100).toFixed(1) + '%' : '—';
+          return [
+            [0, tipo, b ? XS.even : XS.odd],
+            [1, costo, b ? { ...XS.evenR, numFmt: '#,##0' } : { ...XS.oddR, numFmt: '#,##0' }],
+            [2, pct,   b ? XS.evenC : XS.oddC],
+          ];
+        });
+        xlMerge(ws, row, 0, row, NCOLS - 1);
+        xlCell(ws, row, 0, 'DISTRIBUCIÓN POR TIPO DE ACTIVO', XS.sectionHdr);
+        row++;
+        tipoHdrs.forEach((h, c) => xlCell(ws, row, c, h, XS.colHdr));
+        row++;
+        tipoRows.forEach((cells) => { cells.forEach(([c, v, s]) => xlCell(ws, row, c, v, s)); row++; });
+        row++;
+
+        // Top 20 mantenimientos más costosos
+        const detHdrs = ['Mes', 'Activo', 'Tipo Activo', 'Tipo Mantención', 'Costo (CLP)'];
+        const detRows = (data || []).slice(0, 20).map((r, i) => {
+          const b = i % 2 === 0;
+          return [
+            [0, r.fecha_realizado ? r.fecha_realizado.substring(0, 7) : '—', b ? XS.evenC : XS.oddC],
+            [1, r.activo?.nombre || '—',                b ? XS.even : XS.odd],
+            [2, r.activo?.tipo_activo?.nombre || '—',   b ? XS.even : XS.odd],
+            [3, r.tipo || '—',                          b ? XS.evenC : XS.oddC],
+            [4, Number(r.costo_clp) || 0,               b ? { ...XS.evenR, numFmt: '#,##0' } : { ...XS.oddR, numFmt: '#,##0' }],
+          ];
+        });
+        row = xlTableBlock(ws, row, 'TOP 20 MANTENIMIENTOS MÁS COSTOSOS', detHdrs, detRows, NCOLS);
+
+        xlFinalize(ws, row, NCOLS);
+        ws['!cols'] = [{ wch: 22 },{ wch: 30 },{ wch: 22 },{ wch: 18 },{ wch: 18 }];
+        XLSX.utils.book_append_sheet(wb, ws, 'Gastos');
+        XLSX.writeFile(wb, `gastos_${anio}.xlsx`);
         MAINTEN.showToast('Reporte descargado', 'success');
       } catch (err) { console.error(err); MAINTEN.showToast('Error al generar reporte', 'error'); }
     }
@@ -618,9 +1005,31 @@
       const { data } = await MAINTEN.supabase().from('activos')
         .select('codigo, nombre, estado, criticidad, area, numero_serie, tipo_activo:tipos_activo(nombre), sede:sedes(nombre)')
         .order('codigo');
-      const rows = [['Código', 'Nombre', 'Estado', 'Criticidad', 'Tipo', 'Sede', 'Área', 'N° Serie']];
-      (data || []).forEach(a => rows.push([a.codigo, a.nombre, a.estado, a.criticidad || '—', a.tipo_activo?.nombre || '—', a.sede?.nombre || '—', a.area || '—', a.numero_serie || '—']));
-      MAINTEN.downloadCSV(rows, 'inventario_activos.csv');
+      const NCOLS = 8;
+      const wb = XLSX.utils.book_new();
+      const ws = {};
+      let row = xlTitleBlock(ws, 'Inventario de Activos', new Date().getFullYear(), NCOLS);
+      const hdrs = ['Código', 'Nombre', 'Estado', 'Criticidad', 'Tipo', 'Sede', 'Área', 'N° Serie'];
+      hdrs.forEach((h, c) => xlCell(ws, row, c, h, XS.colHdr));
+      row++;
+      (data || []).forEach((a, i) => {
+        const b = i % 2 === 0;
+        const estadoSt = a.estado === 'Activo' ? XS.green : a.estado === 'Inactivo' ? XS.red : XS.amber;
+        const critSt   = a.criticidad === 'Alta' ? XS.red : a.criticidad === 'Media' ? XS.amber : (i%2===0 ? XS.evenC : XS.oddC);
+        xlCell(ws, row, 0, a.codigo,                      b ? XS.evenC : XS.oddC);
+        xlCell(ws, row, 1, a.nombre,                      b ? XS.even  : XS.odd);
+        xlCell(ws, row, 2, a.estado || '—',               estadoSt);
+        xlCell(ws, row, 3, a.criticidad || '—',           critSt);
+        xlCell(ws, row, 4, a.tipo_activo?.nombre || '—',  b ? XS.even  : XS.odd);
+        xlCell(ws, row, 5, a.sede?.nombre || '—',         b ? XS.even  : XS.odd);
+        xlCell(ws, row, 6, a.area || '—',                 b ? XS.even  : XS.odd);
+        xlCell(ws, row, 7, a.numero_serie || '—',         b ? XS.even  : XS.odd);
+        row++;
+      });
+      xlFinalize(ws, row, NCOLS);
+      ws['!cols'] = [{ wch: 14 },{ wch: 34 },{ wch: 12 },{ wch: 12 },{ wch: 20 },{ wch: 20 },{ wch: 18 },{ wch: 18 }];
+      XLSX.utils.book_append_sheet(wb, ws, 'Activos');
+      XLSX.writeFile(wb, 'inventario_activos.xlsx');
       MAINTEN.showToast('Inventario descargado', 'success');
     }
 
@@ -981,7 +1390,21 @@
         }
 
         if (format === 'excel') {
-          MAINTEN.downloadCSV([headers, ...rows], filename);
+          const NCOLS = headers.length;
+          const wb = XLSX.utils.book_new();
+          const ws = {};
+          let row = xlTitleBlock(ws, title, `${document.getElementById('crDesde').value || ''}${document.getElementById('crHasta').value ? ' – ' + document.getElementById('crHasta').value : ''}`, NCOLS);
+          headers.forEach((h, c) => xlCell(ws, row, c, h, XS.colHdr));
+          row++;
+          rows.forEach((cells, i) => {
+            const b = i % 2 === 0;
+            cells.forEach((v, c) => xlCell(ws, row, c, v, b ? XS.even : XS.odd));
+            row++;
+          });
+          xlFinalize(ws, row, NCOLS);
+          ws['!cols'] = headers.map(() => ({ wch: 20 }));
+          XLSX.utils.book_append_sheet(wb, ws, title.substring(0, 31));
+          XLSX.writeFile(wb, filename.replace('.csv', '.xlsx'));
           MAINTEN.showToast('Reporte descargado', 'success');
         } else {
           printReport(title, headers, rows);
@@ -1093,22 +1516,38 @@
         MAINTEN.showToast('Sin datos para exportar', 'warning');
         return;
       }
-      const headers = ['Código', 'Activo', 'Tipo Activo', 'Área', 'Último Preventivo', 'Técnico', 'Estado Activo', 'N° Archivos'];
-      const rows = ultimosPreventivoData.map(r => {
-        const adj = Array.isArray(r.adjuntos) ? r.adjuntos : [];
+
+      const NCOLS = 8;
+      const wb = XLSX.utils.book_new();
+      const ws = {};
+
+      let row = xlTitleBlock(ws, 'Último Preventivo por Activo', new Date().getFullYear(), NCOLS);
+
+      const hdrs = ['Código', 'Activo', 'Tipo Activo', 'Área', 'Último Preventivo', 'Técnico', 'Estado', 'N° Archivos'];
+      hdrs.forEach((h, c) => xlCell(ws, row, c, h, XS.colHdr));
+      row++;
+
+      ultimosPreventivoData.forEach((r, i) => {
+        const adj    = Array.isArray(r.adjuntos) ? r.adjuntos : [];
         const tecnico = r.tecnico ? `${r.tecnico.nombre || ''} ${r.tecnico.apellido || ''}`.trim() : '—';
-        return [
-          r.activo?.codigo                  || '—',
-          r.activo?.nombre                  || '—',
-          r.activo?.tipo_activo?.nombre     || '—',
-          r.activo?.area                    || '—',
-          r.fecha_realizado                 || '—',
-          tecnico,
-          r.activo?.estado                  || '—',
-          adj.length
-        ];
+        const estado  = r.activo?.estado || '—';
+        const estadoSt = estado === 'Activo' ? XS.green : estado === 'Inactivo' ? XS.red : XS.amber;
+        const b = i % 2 === 0;
+        xlCell(ws, row, 0, r.activo?.codigo || '—',            b ? XS.evenC : XS.oddC);
+        xlCell(ws, row, 1, r.activo?.nombre || '—',            b ? XS.even  : XS.odd);
+        xlCell(ws, row, 2, r.activo?.tipo_activo?.nombre || '—', b ? XS.even : XS.odd);
+        xlCell(ws, row, 3, r.activo?.area || '—',              b ? XS.even  : XS.odd);
+        xlCell(ws, row, 4, r.fecha_realizado || '—',           b ? XS.evenC : XS.oddC);
+        xlCell(ws, row, 5, tecnico,                            b ? XS.even  : XS.odd);
+        xlCell(ws, row, 6, estado,                             estadoSt);
+        xlCell(ws, row, 7, adj.length,                         b ? XS.evenC : XS.oddC);
+        row++;
       });
-      MAINTEN.downloadCSV([headers, ...rows], 'ultimo_preventivo_activos.csv');
+
+      xlFinalize(ws, row, NCOLS);
+      ws['!cols'] = [{ wch: 14 },{ wch: 34 },{ wch: 20 },{ wch: 20 },{ wch: 18 },{ wch: 24 },{ wch: 12 },{ wch: 12 }];
+      XLSX.utils.book_append_sheet(wb, ws, 'Último Preventivo');
+      XLSX.writeFile(wb, `ultimo_preventivo_activos_${new Date().toISOString().substring(0, 10)}.xlsx`);
       MAINTEN.showToast('Excel descargado', 'success');
     }
 

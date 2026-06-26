@@ -53,7 +53,7 @@
 
   /* Espaciado */
   --sidebar-width:  250px;
-  --header-height:  0px;
+  --header-height:  60px;
   --radius-sm:      6px;
   --radius-md:      10px;
   --radius-lg:      12px;
@@ -79,6 +79,7 @@
 }
 
 html {
+  overflow-x: clip;
   font-size: 14px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -113,11 +114,12 @@ input, select, textarea, button {
 
 .main-content {
   flex: 1;
+  min-width: 0;
   margin-left: var(--sidebar-width);
-  padding: 24px 32px;
+  padding: 0 32px 32px;
   min-height: 100vh;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 
@@ -341,22 +343,30 @@ input, select, textarea, button {
    PAGE HEADER
    ════════════════════════════════════════════ */
 .page-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 24px;
   flex-wrap: wrap;
   gap: 12px;
+  min-height: var(--header-height);
+  /* Extend to full width cancelling parent side padding */
+  margin: 0 -32px 24px;
+  padding: 12px 32px;
 }
 
 .page-header h1 {
-  font-size: 22px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--text-1);
 }
 
 .page-header .subtitle {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-2);
   margin-top: 2px;
 }
@@ -413,7 +423,7 @@ input, select, textarea, button {
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-md);
-  padding: 18px 20px;
+  padding: 10px 14px 12px;
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -427,9 +437,9 @@ input, select, textarea, button {
 
 .kpi-bottom {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  margin-top: 10px;
+  margin-top: 4px;
 }
 
 .kpi-sparkline {
@@ -438,9 +448,9 @@ input, select, textarea, button {
 }
 
 .kpi-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-md);
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -469,11 +479,11 @@ input, select, textarea, button {
 }
 
 .kpi-value {
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 700;
   color: var(--text-1);
   font-family: var(--font-mono);
-  line-height: 1.2;
+  line-height: 1.1;
 }
 
 .kpi-label {
@@ -1372,7 +1382,12 @@ input, select, textarea, button {
 
   .main-content {
     margin-left: 0;
-    padding: 16px;
+    padding: 0 16px 16px;
+  }
+
+  .page-header {
+    margin: 0 -16px 20px;
+    padding: 12px 16px;
   }
 
   .mobile-header {

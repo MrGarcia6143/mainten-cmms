@@ -253,6 +253,7 @@
   <script src="js/config.js"></script>
   <script src="js/supabase-client.js"></script>
   <script src="js/auth.js"></script>
+  <script src="js/plan.js"></script>
   <script src="js/nav.js"></script>
   <script src="js/utils.js"></script>
 
@@ -355,6 +356,18 @@
       if (MAINTEN.isAdmin()) {
         document.getElementById('formSedeGroup').classList.remove('hidden');
         buildSedeDropdown([]);
+      }
+      // Bloquear planes automáticos si el plan no lo permite
+      if (!MAINTEN.canDo('canAutoPlanes')) {
+        const cb = document.getElementById('formPermanente');
+        if (cb) {
+          cb.disabled = true;
+          cb.checked = false;
+          const lbl = cb.closest('label');
+          if (lbl) lbl.title = MAINTEN.planLockMsg('canAutoPlanes');
+          const span = lbl?.querySelector('span');
+          if (span) span.textContent += ' — ' + MAINTEN.planLockMsg('canAutoPlanes');
+        }
       }
     }
 
@@ -871,6 +884,10 @@
       if (!tipo_activo_id) { MAINTEN.showToast('Selecciona un tipo de activo', 'error'); return; }
       if (!frecuencia_id) { MAINTEN.showToast('Selecciona una frecuencia', 'error'); return; }
       if (!proxima_ejecucion) { MAINTEN.showToast('La próxima ejecución es obligatoria', 'error'); return; }
+      if (es_permanente && !MAINTEN.canDo('canAutoPlanes')) {
+        MAINTEN.showToast(MAINTEN.planLockMsg('canAutoPlanes'), 'error');
+        return;
+      }
 
       let sede_id;
       let sede_ids;
