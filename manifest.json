@@ -1,0 +1,17 @@
+{
+  "name": "MAINTEN CMMS",
+  "short_name": "MAINTEN",
+  "description": "Sistema de gestión de mantenimiento",
+  "start_url": "/login",
+  "display": "standalone",
+  "background_color": "#1a2035",
+  "theme_color": "#1e3a5f",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
