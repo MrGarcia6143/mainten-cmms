@@ -561,14 +561,18 @@
      * Checks for stored redirect (from QR scan) first.
      */
     function redirectPostLogin(rol) {
-      // Check URL param redirect — solo rutas relativas permitidas (previene open redirect)
+      // Check URL param redirect — valida con new URL() para cubrir todos los bypasses
       const params = new URLSearchParams(window.location.search);
       const redirectParam = params.get('redirect');
       if (redirectParam) {
-        const decoded = decodeURIComponent(redirectParam);
-        const safe = decoded.startsWith('/') && !decoded.startsWith('//');
-        if (safe) window.location.href = decoded;
-        return;
+        try {
+          const url = new URL(redirectParam, window.location.origin);
+          if (url.origin === window.location.origin) {
+            window.location.href = url.pathname + url.search + url.hash;
+            return;
+          }
+        } catch {}
+        // Param inválido o externo: cae al default sin quedarse colgado
       }
 
       // Check sessionStorage redirect
