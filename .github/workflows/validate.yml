@@ -1,0 +1,42 @@
+# ============================================================
+#  MAINTEN CMMS — Validación de Pull Requests
+#  Se ejecuta en cada PR hacia master.
+#  Verifica que las Edge Functions compilen sin errores.
+# ============================================================
+
+name: Validate PR
+
+on:
+  pull_request:
+    branches: [master]
+
+jobs:
+  validate-edge-functions:
+    name: Validar Edge Functions (TypeScript)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check invite-user
+        run: deno check supabase/functions/invite-user/index.ts
+
+      - name: Check delete-user
+        run: deno check supabase/functions/delete-user/index.ts
+
+  validate-build-script:
+    name: Validar build.sh
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Sintaxis de build.sh
+        run: bash -n build.sh
