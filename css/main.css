@@ -1456,4 +1456,46 @@ input, select, textarea, button {
     max-width: 100%;
     max-height: 95vh;
   }
+
+  /* ── Filtros: scroll horizontal en vez de wrapping ── */
+  .filters-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .filters-bar::-webkit-scrollbar { display: none; }
+  .filters-bar .filter-search { min-width: 150px; flex-shrink: 0; }
+  .filters-bar .filter-select  { flex-shrink: 0; }
+  .filters-bar .btn            { flex-shrink: 0; white-space: nowrap; }
+
+  /* ── Controls de reportes: scroll horizontal ── */
+  .report-controls {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 12px;
+    scrollbar-width: none;
+  }
+  .report-controls::-webkit-scrollbar { display: none; }
+  .report-controls .filter-select { flex-shrink: 0; }
+  .report-controls .btn           { flex-shrink: 0; white-space: nowrap; }
+
+  /* ── Grids de reportes: 1 columna en móvil ── */
+  .report-grid {
+    grid-template-columns: 1fr;
+  }
+  .quick-reports-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* ── Vista calendario OTs: scroll horizontal ── */
+  #calendarioBoard {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .calendar-grid {
+    min-width: 560px;
+  }
 }
