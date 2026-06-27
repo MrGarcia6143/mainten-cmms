@@ -71,6 +71,25 @@
     /* Custom report form */
     .custom-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .custom-form-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-light); }
+
+    @media (max-width: 768px) {
+      .report-controls {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 12px;
+        scrollbar-width: none;
+      }
+      .report-controls::-webkit-scrollbar { display: none; }
+      .report-controls .filter-select,
+      .report-controls .btn { flex-shrink: 0; white-space: nowrap; }
+
+      .report-grid { grid-template-columns: 1fr; }
+      .quick-reports-grid { grid-template-columns: 1fr; }
+      .custom-form-grid { grid-template-columns: 1fr; }
+      .donut-container { flex-direction: column; gap: 16px; }
+      .full-width { grid-column: 1; }
+    }
   </style>
 </head>
 <body>
