@@ -103,17 +103,6 @@
       /* Fila de tarjetas: distribución ocupa todo el ancho, las otras dos side-by-side */
       .report-cards-row   { grid-template-columns: 1fr 1fr; }
       .report-cards-row > .report-card:first-child { grid-column: 1 / -1; }
-
-      /* KPI grid: 2 columnas, igual que el dashboard */
-      .report-card .kpi-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 10px;
-      }
-      .report-card .kpi-card {
-        padding: 10px 12px;
-      }
-      .report-card .kpi-card .kpi-value { font-size: 19px; }
-      .report-card .kpi-card .kpi-bottom { margin-top: 2px; }
     }
   </style>
 </head>
@@ -505,9 +494,7 @@
 
       // ── Assemble ──
       grid.innerHTML = `
-        <div class="report-card full-width">
-          <div class="report-card-title">Resumen ${anio}${MAINTEN.escapeHtml(sedeNombre)}</div>
-          <div class="kpi-grid" style="margin-bottom:0;">
+        <div class="kpi-grid full-width">
             <div class="kpi-card" style="border-top:3px solid var(--info);">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
                 <span style="font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-2);">Mantenimientos</span>
@@ -548,7 +535,6 @@
               <div class="kpi-value">${MAINTEN.formatCLP(totalCost)}</div>
               <div class="kpi-bottom"><span class="kpi-trend neutral">Mantenimientos con costo</span></div>
             </div>
-          </div>
         </div>
 
         ${showRanking ? `<div class="report-card full-width">
