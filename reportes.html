@@ -101,25 +101,26 @@
       .donut-container    { flex-direction: column; gap: 16px; }
       .full-width         { grid-column: 1; }
 
-      /* KPI cards: layout horizontal compacto (label izquierda, valor derecha) */
+      /* KPI cards: scroll horizontal tipo carrusel */
       .report-card .kpi-grid {
-        grid-template-columns: 1fr;
-        gap: 4px;
-      }
-      .report-card .kpi-card {
+        display: flex;
         flex-direction: row;
-        align-items: center;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        gap: 10px;
+        padding-bottom: 6px;
+        scrollbar-width: none;
+        margin: 0 -4px;
+        padding: 0 4px 6px;
+      }
+      .report-card .kpi-grid::-webkit-scrollbar { display: none; }
+      .report-card .kpi-card {
+        min-width: 140px;
+        flex-shrink: 0;
         padding: 10px 12px;
-        gap: 8px;
-        border-radius: var(--radius-md);
       }
-      .report-card .kpi-card > div:first-child {
-        flex: 1;
-        margin-bottom: 0;
-      }
-      .report-card .kpi-card .kpi-icon  { display: none; }
-      .report-card .kpi-card .kpi-value { font-size: 20px; font-weight: 700; white-space: nowrap; }
-      .report-card .kpi-card .kpi-bottom { display: none; }
+      .report-card .kpi-card .kpi-value { font-size: 19px; }
+      .report-card .kpi-card .kpi-bottom { margin-top: 2px; }
     }
   </style>
 </head>
