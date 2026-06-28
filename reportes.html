@@ -96,27 +96,20 @@
       .report-grid        { grid-template-columns: 1fr; }
       .quick-reports-grid { grid-template-columns: 1fr; }
       .custom-form-grid   { grid-template-columns: 1fr; }
-      .report-cards-row   { grid-template-columns: 1fr; }
       .report-card        { padding: 14px; }
       .donut-container    { flex-direction: column; gap: 16px; }
       .full-width         { grid-column: 1; }
 
-      /* KPI cards: scroll horizontal tipo carrusel */
+      /* Fila de tarjetas: distribución ocupa todo el ancho, las otras dos side-by-side */
+      .report-cards-row   { grid-template-columns: 1fr 1fr; }
+      .report-cards-row > .report-card:first-child { grid-column: 1 / -1; }
+
+      /* KPI grid: 2 columnas, igual que el dashboard */
       .report-card .kpi-grid {
-        display: flex;
-        flex-direction: row;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
+        grid-template-columns: repeat(2, 1fr);
         gap: 10px;
-        padding-bottom: 6px;
-        scrollbar-width: none;
-        margin: 0 -4px;
-        padding: 0 4px 6px;
       }
-      .report-card .kpi-grid::-webkit-scrollbar { display: none; }
       .report-card .kpi-card {
-        min-width: 140px;
-        flex-shrink: 0;
         padding: 10px 12px;
       }
       .report-card .kpi-card .kpi-value { font-size: 19px; }
