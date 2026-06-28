@@ -21,6 +21,7 @@
     .report-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 24px;
     }
+    .report-grid > .kpi-grid { min-width: 0; }
 
     .report-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
@@ -495,55 +496,57 @@
       // ── Assemble ──
       grid.innerHTML = `
         <div class="kpi-grid full-width">
-            <div class="kpi-card" style="border-top:3px solid var(--info);">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                <span style="font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-2);">Mantenimientos</span>
-                <div class="kpi-icon blue"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+          <div class="kpi-card" style="border-top:3px solid var(--info);">
+            <div class="kpi-top">
+              <div class="kpi-data">
+                <div class="kpi-label">Mantenimientos</div>
+                <div class="kpi-value">${totalReg}</div>
               </div>
-              <div class="kpi-value">${totalReg}</div>
-              <div class="kpi-bottom"><span class="kpi-trend neutral">Año ${anio}</span></div>
+              <div class="kpi-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
             </div>
-            <div class="kpi-card" style="border-top:3px solid ${MAINTEN.semaphoreColor(avgCumplimiento)};">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                <span style="font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-2);">Cumplimiento promedio</span>
-                <div class="kpi-icon green"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+            <div class="kpi-bottom"><span class="kpi-trend neutral">Año ${anio}</span></div>
+          </div>
+          <div class="kpi-card" style="border-top:3px solid ${MAINTEN.semaphoreColor(avgCumplimiento)};">
+            <div class="kpi-top">
+              <div class="kpi-data">
+                <div class="kpi-label">Cumplimiento</div>
+                <div class="kpi-value" style="color:${MAINTEN.semaphoreColor(avgCumplimiento)};">${MAINTEN.formatPercent(avgCumplimiento)}</div>
               </div>
-              <div class="kpi-value" style="color:${MAINTEN.semaphoreColor(avgCumplimiento)};">${MAINTEN.formatPercent(avgCumplimiento)}</div>
-              <div class="kpi-bottom"><span class="kpi-trend ${avgCumplimiento >= 90 ? 'up' : avgCumplimiento >= 70 ? 'neutral' : 'down'}">${avgCumplimiento >= 90 ? '↑ En objetivo' : avgCumplimiento >= 70 ? 'Dentro del rango' : '↓ Bajo el objetivo'}</span></div>
+              <div class="kpi-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
             </div>
-            <div class="kpi-card" style="border-top:3px solid var(--warning);">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                <span style="font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-2);">Órdenes de trabajo</span>
-                <div class="kpi-icon amber"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+            <div class="kpi-bottom"><span class="kpi-trend ${avgCumplimiento >= 90 ? 'up' : avgCumplimiento >= 70 ? 'neutral' : 'down'}">${avgCumplimiento >= 90 ? '↑ En objetivo' : avgCumplimiento >= 70 ? 'En rango' : '↓ Bajo objetivo'}</span></div>
+          </div>
+          <div class="kpi-card" style="border-top:3px solid var(--warning);">
+            <div class="kpi-top">
+              <div class="kpi-data">
+                <div class="kpi-label">Órdenes de trabajo</div>
+                <div class="kpi-value">${otTotal}</div>
               </div>
-              <div class="kpi-value">${otTotal}</div>
-              <div class="kpi-bottom"><span class="kpi-trend neutral">${otCompletas} completadas · <span style="color:var(--danger);">${otVencidas} vencidas</span></span></div>
+              <div class="kpi-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
             </div>
-            <div class="kpi-card" style="border-top:3px solid var(--primary);">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                <span style="font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-2);">Horas trabajadas</span>
-                <div class="kpi-icon primary"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+            <div class="kpi-bottom"><span class="kpi-trend neutral">${otCompletas} ok · <span style="color:var(--danger);">${otVencidas} venc.</span></span></div>
+          </div>
+          <div class="kpi-card" style="border-top:3px solid var(--primary);">
+            <div class="kpi-top">
+              <div class="kpi-data">
+                <div class="kpi-label">Horas trabajadas</div>
+                <div class="kpi-value">${MAINTEN.formatHours(totalHrs)}</div>
               </div>
-              <div class="kpi-value">${MAINTEN.formatHours(totalHrs)}</div>
-              <div class="kpi-bottom"><span class="kpi-trend neutral">Horas de intervención</span></div>
+              <div class="kpi-icon primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
             </div>
-            <div class="kpi-card" style="border-top:3px solid var(--danger);">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                <span style="font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-2);">Costo total</span>
-                <div class="kpi-icon red"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+            <div class="kpi-bottom"><span class="kpi-trend neutral">Horas de intervención</span></div>
+          </div>
+          <div class="kpi-card" style="border-top:3px solid var(--danger);">
+            <div class="kpi-top">
+              <div class="kpi-data">
+                <div class="kpi-label">Costo total</div>
+                <div class="kpi-value">${MAINTEN.formatCLP(totalCost)}</div>
               </div>
-              <div class="kpi-value">${MAINTEN.formatCLP(totalCost)}</div>
-              <div class="kpi-bottom"><span class="kpi-trend neutral">Mantenimientos con costo</span></div>
+              <div class="kpi-icon red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
             </div>
+            <div class="kpi-bottom"><span class="kpi-trend neutral">Con registro de costo</span></div>
+          </div>
         </div>
-
-        ${showRanking ? `<div class="report-card full-width">
-          <div class="report-card-title">Ranking de sedes</div>
-          ${rankHTML}
-        </div>` : showRankingLocked ? `<div class="report-card full-width">
-          <div class="report-card-title">Ranking de sedes</div>
-          ${MAINTEN.planLockedCard('canMultiSedeRanking', 'Ranking Multi-Sede')}
-        </div>` : ''}
 
         <div class="report-cards-row">
           <div class="report-card">
@@ -559,16 +562,24 @@
             </div>
           </div>
           <div class="report-card">
-            <div class="report-card-title">Ratio Preventivo / Correctivo</div>
+            <div class="report-card-title">Ratio Prev / Corr</div>
             <div style="text-align:center; padding:12px 0;">
               <div style="font-size:36px; font-weight:700; font-family:var(--font-mono); color:var(--primary);">
                 ${totalCorr > 0 ? (totalPrev / totalCorr).toFixed(1) : totalPrev > 0 ? '∞' : '—'}
               </div>
-              <div class="text-sm text-muted">${totalPrev} preventivos : ${totalCorr} correctivos</div>
+              <div class="text-sm text-muted">${totalPrev} prev : ${totalCorr} corr</div>
               <div class="text-xs text-muted" style="margin-top:4px;">Meta: ratio ≥ 3:1</div>
             </div>
           </div>
         </div>
+
+        ${showRanking ? `<div class="report-card full-width">
+          <div class="report-card-title">Ranking de sedes</div>
+          ${rankHTML}
+        </div>` : showRankingLocked ? `<div class="report-card full-width">
+          <div class="report-card-title">Ranking de sedes</div>
+          ${MAINTEN.planLockedCard('canMultiSedeRanking', 'Ranking Multi-Sede')}
+        </div>` : ''}
       `;
     }
 
