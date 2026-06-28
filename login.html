@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
@@ -20,7 +20,6 @@
       overflow: hidden;
     }
 
-    /* Subtle grid pattern */
     .login-page::before {
       content: '';
       position: absolute;
@@ -112,9 +111,7 @@
       transition: color var(--transition);
     }
 
-    .password-toggle:hover {
-      color: var(--text-2);
-    }
+    .password-toggle:hover { color: var(--text-2); }
 
     .password-toggle svg {
       width: 18px;
@@ -155,9 +152,7 @@
       gap: 8px;
     }
 
-    .login-error.visible {
-      display: flex;
-    }
+    .login-error.visible { display: flex; }
 
     .login-error svg {
       width: 16px;
@@ -228,13 +223,8 @@
       margin-bottom: 8px;
     }
 
-    .recovery-success {
-      display: none;
-    }
-
-    .recovery-success.visible {
-      display: block;
-    }
+    .recovery-success { display: none; }
+    .recovery-success.visible { display: block; }
 
     .recovery-success .check-circle {
       width: 48px;
@@ -252,12 +242,102 @@
       height: 24px;
       stroke: var(--success);
     }
+
+    /* ── MFA steps ── */
+    .mfa-icon {
+      width: 52px;
+      height: 52px;
+      background: var(--info-bg);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 14px;
+    }
+
+    .mfa-icon svg {
+      width: 26px;
+      height: 26px;
+      stroke: var(--info);
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .otp-input {
+      text-align: center;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 10px;
+      padding: 12px 16px;
+      font-family: var(--font-mono, monospace);
+    }
+
+    /* QR container — fondo blanco para que el SVG sea legible */
+    .qr-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 14px 0;
+      padding: 14px;
+      background: #fff;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
+
+    .qr-wrap svg,
+    .qr-wrap img {
+      width: 160px;
+      height: 160px;
+      display: block;
+    }
+
+    .secret-toggle {
+      font-size: 12px;
+      color: var(--primary-light);
+      cursor: pointer;
+      text-align: center;
+      margin-bottom: 8px;
+      user-select: none;
+    }
+
+    .secret-toggle:hover { color: var(--primary); }
+
+    .secret-box {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      font-family: var(--font-mono, monospace);
+      font-size: 12px;
+      word-break: break-all;
+      text-align: center;
+      color: var(--text-1);
+      margin-bottom: 14px;
+      letter-spacing: 2px;
+    }
+
+    .enroll-steps {
+      font-size: 12.5px;
+      color: var(--text-2);
+      margin-bottom: 14px;
+      line-height: 1.7;
+    }
+
+    .enroll-steps ol {
+      padding-left: 18px;
+      margin: 0;
+    }
+
+    .enroll-steps li { margin-bottom: 2px; }
   </style>
 </head>
 <body>
   <div class="login-page">
     <div class="login-card">
-      <!-- Logo -->
+
+      <!-- Logo (siempre visible) -->
       <div class="login-logo">
         <div class="login-logo-icon">
           <svg viewBox="0 0 24 24">
@@ -273,86 +353,138 @@
 
       <div class="login-divider"></div>
 
-      <h2 class="login-title">Iniciar sesión</h2>
-      <p class="login-subtitle">Ingresa tus credenciales para acceder al sistema</p>
+      <!-- ════ PASO 1: Email + Contraseña ════ -->
+      <div id="stepPassword">
+        <h2 class="login-title">Iniciar sesión</h2>
+        <p class="login-subtitle">Ingresa tus credenciales para acceder al sistema</p>
 
-      <!-- Error alert -->
-      <div class="login-error" id="loginError">
-        <svg viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="10"/>
-          <line x1="15" y1="9" x2="9" y2="15"/>
-          <line x1="9" y1="9" x2="15" y2="15"/>
-        </svg>
-        <span id="loginErrorMsg"></span>
-      </div>
-
-      <!-- Login form -->
-      <form class="login-form" id="loginForm" novalidate>
-        <div class="form-group">
-          <label class="form-label" for="email">Correo electrónico</label>
-          <input
-            type="email"
-            id="email"
-            class="form-input"
-            placeholder="usuario@empresa.cl"
-            autocomplete="email"
-            required
-            autofocus
-          >
+        <div class="login-error" id="loginError">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+          <span id="loginErrorMsg"></span>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="password">Contraseña</label>
-          <div class="password-wrapper">
-            <input
-              type="password"
-              id="password"
-              class="form-input"
-              placeholder="••••••••"
-              autocomplete="current-password"
-              required
-            >
-            <button type="button" class="password-toggle" id="passwordToggle" title="Mostrar contraseña">
-              <svg viewBox="0 0 24 24" id="eyeIcon">
-                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                <circle cx="12" cy="12" r="3"/>
-              </svg>
-            </button>
+        <form class="login-form" id="loginForm" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="email">Correo electrónico</label>
+            <input type="email" id="email" class="form-input" placeholder="usuario@empresa.cl"
+              autocomplete="email" required autofocus>
           </div>
+
+          <div class="form-group">
+            <label class="form-label" for="password">Contraseña</label>
+            <div class="password-wrapper">
+              <input type="password" id="password" class="form-input" placeholder="••••••••"
+                autocomplete="current-password" required>
+              <button type="button" class="password-toggle" id="passwordToggle" title="Mostrar contraseña">
+                <svg viewBox="0 0 24 24" id="eyeIcon">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary login-btn" id="loginBtn">
+            <span id="loginBtnText">Iniciar sesión</span>
+            <div class="spinner" id="loginSpinner" style="display:none;"></div>
+          </button>
+        </form>
+
+        <div class="login-links">
+          <a href="#" id="forgotPasswordLink">
+            <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Olvidé mi contraseña
+          </a>
+          <a href="#" id="qrLoginLink">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="3" height="3"/><rect x="18" y="14" width="3" height="3"/><rect x="14" y="18" width="3" height="3"/><rect x="18" y="18" width="3" height="3"/></svg>
+            Iniciar con QR
+          </a>
         </div>
 
-        <button type="submit" class="btn btn-primary login-btn" id="loginBtn">
-          <span id="loginBtnText">Iniciar sesión</span>
-          <div class="spinner" id="loginSpinner" style="display:none;"></div>
+        <div class="login-footer-text">MAINTEN CMMS v1.4 · Gestión de Mantenimiento</div>
+      </div>
+
+      <!-- ════ PASO 2: Verificar código TOTP ════ -->
+      <div id="stepMfa" style="display:none;">
+        <div class="mfa-icon">
+          <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <h2 class="login-title" style="text-align:center;">Verificación en dos pasos</h2>
+        <p class="login-subtitle" style="text-align:center;">Abre tu app autenticadora e ingresa el código de 6 dígitos</p>
+
+        <div class="login-error" id="mfaError">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+          <span id="mfaErrorMsg"></span>
+        </div>
+
+        <div class="form-group" style="margin-bottom:18px;">
+          <label class="form-label" style="text-align:center; display:block;">Código de verificación</label>
+          <input type="text" id="mfaCode" class="form-input otp-input"
+            inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000">
+        </div>
+
+        <button type="button" class="btn btn-primary login-btn" id="mfaBtn">
+          <span id="mfaBtnText">Verificar</span>
+          <div class="spinner" id="mfaSpinner" style="display:none;"></div>
         </button>
-      </form>
 
-      <!-- Links -->
-      <div class="login-links">
-        <a href="#" id="forgotPasswordLink">
-          <svg viewBox="0 0 24 24">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-          </svg>
-          Olvidé mi contraseña
-        </a>
-        <a href="#" id="qrLoginLink">
-          <svg viewBox="0 0 24 24">
-            <rect x="3" y="3" width="7" height="7"/>
-            <rect x="14" y="3" width="7" height="7"/>
-            <rect x="3" y="14" width="7" height="7"/>
-            <rect x="14" y="14" width="3" height="3"/>
-            <rect x="18" y="14" width="3" height="3"/>
-            <rect x="14" y="18" width="3" height="3"/>
-            <rect x="18" y="18" width="3" height="3"/>
-          </svg>
-          Iniciar con QR
-        </a>
+        <div class="login-links" style="justify-content:center; margin-top:16px;">
+          <a href="#" id="mfaBackLink">← Volver al inicio de sesión</a>
+        </div>
+
+        <div class="login-footer-text">MAINTEN CMMS v1.4 · Gestión de Mantenimiento</div>
       </div>
 
-      <div class="login-footer-text">
-        MAINTEN CMMS v1.4 · Gestión de Mantenimiento
+      <!-- ════ PASO 3: Inscribir autenticador (QR) ════ -->
+      <div id="stepEnroll" style="display:none;">
+        <div class="mfa-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <h2 class="login-title" style="text-align:center;">Configurar autenticador</h2>
+        <p class="login-subtitle" style="text-align:center;">Tu cuenta requiere verificación en dos pasos</p>
+
+        <!-- Cargando QR -->
+        <div id="enrollLoading" style="text-align:center; padding:24px 0;">
+          <div class="spinner spinner-lg" style="margin:0 auto 10px;"></div>
+          <span style="font-size:12px; color:var(--text-3);">Generando código QR…</span>
+        </div>
+
+        <!-- Contenido de inscripción -->
+        <div id="enrollContent" style="display:none;">
+          <div class="enroll-steps">
+            <ol>
+              <li>Instala <strong>Microsoft Authenticator</strong> en tu celular</li>
+              <li>Toca <strong>"Agregar cuenta" → "Otra cuenta"</strong></li>
+              <li>Escanea el código QR de abajo</li>
+              <li>Ingresa el código de 6 dígitos para confirmar</li>
+            </ol>
+          </div>
+
+          <div class="qr-wrap" id="qrContainer"></div>
+
+          <div class="secret-toggle" id="secretToggle">¿No puedes escanear? Ver código manual ▼</div>
+          <div class="secret-box" id="secretBox"></div>
+
+          <div class="login-error" id="enrollError">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+            <span id="enrollErrorMsg"></span>
+          </div>
+
+          <div class="form-group" style="margin-bottom:14px;">
+            <label class="form-label" style="text-align:center; display:block;">Código de confirmación (6 dígitos)</label>
+            <input type="text" id="enrollCode" class="form-input otp-input"
+              inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000">
+          </div>
+
+          <button type="button" class="btn btn-primary login-btn" id="enrollBtn">
+            <span id="enrollBtnText">Confirmar y acceder</span>
+            <div class="spinner" id="enrollSpinner" style="display:none;"></div>
+          </button>
+        </div>
+
+        <div class="login-footer-text" style="margin-top:16px;">MAINTEN CMMS v1.4 · Gestión de Mantenimiento</div>
       </div>
+
     </div>
   </div>
 
@@ -366,7 +498,6 @@
         </button>
       </div>
       <div class="modal-body">
-        <!-- Step 1: Email form -->
         <div id="recoveryForm">
           <div class="recovery-info">
             <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
@@ -381,16 +512,11 @@
             <input type="email" id="recoveryEmail" class="form-input" placeholder="usuario@empresa.cl">
           </div>
           <div id="recoveryError" class="login-error" style="margin-bottom:0;">
-            <svg viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="10"/>
-              <line x1="15" y1="9" x2="9" y2="15"/>
-              <line x1="9" y1="9" x2="15" y2="15"/>
-            </svg>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
             <span id="recoveryErrorMsg"></span>
           </div>
         </div>
 
-        <!-- Step 2: Success -->
         <div id="recoverySuccess" class="recovery-success">
           <div style="text-align:center; padding:8px 0;">
             <div class="check-circle">
@@ -422,10 +548,8 @@
       <div class="modal-body">
         <div class="recovery-info">
           <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7"/>
-            <rect x="14" y="3" width="7" height="7"/>
-            <rect x="3" y="14" width="7" height="7"/>
-            <rect x="17" y="17" width="4" height="4"/>
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+            <rect x="3" y="14" width="7" height="7"/><rect x="17" y="17" width="4" height="4"/>
           </svg>
           <p style="font-weight:600; color:var(--text-1); margin-bottom:6px;">Para técnicos en terreno</p>
           <p>Escanea el código QR de un activo con la cámara de tu celular. Se abrirá directamente la hoja de vida del equipo.</p>
@@ -440,9 +564,9 @@
 
   <!-- Scripts -->
   <script type="module">
-  import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-  window.supabase = { createClient };
-</script>
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+    window.supabase = { createClient };
+  </script>
   <script src="js/config.js"></script>
   <script src="js/supabase-client.js"></script>
   <script src="js/auth.js"></script>
@@ -450,14 +574,19 @@
   <script src="js/utils.js"></script>
 
   <script>
-    // ════════════════════════════════════════
-    //  LOGIN PAGE LOGIC
-    // ════════════════════════════════════════
+    // ════════════════════════════════════════════════════════
+    //  LOGIN PAGE — Flujo de 3 pasos con 2FA obligatorio
+    //  Paso 1: Email + Contraseña
+    //  Paso 2: Código TOTP (si ya está inscrito)
+    //  Paso 3: Inscripción QR (si aún no tiene 2FA)
+    // ════════════════════════════════════════════════════════
 
+    let _pendingFactorId  = null;  // Factor para verificar en paso 2
+    let _enrollingFactorId = null; // Factor recién inscrito en paso 3
+
+    // ── Inicialización ──────────────────────────────────────
     (async function init() {
       try {
-        // Si el link de invitación o recuperación apunta aquí por error,
-        // redirigir a la página de configuración correcta.
         const hash = window.location.hash;
         if (hash && (hash.includes('type=invite') || hash.includes('type=recovery'))) {
           window.location.replace('cambiar-password.html' + hash);
@@ -466,109 +595,305 @@
 
         const sb = await MAINTEN.getSupabase();
 
+        // Siempre configurar listeners de pasos 2 y 3 (no dependen de sesión)
+        setupMfaListeners();
+
         const { data: { session } } = await sb.auth.getSession();
+
         if (session) {
-          const profile = await loadExistingProfile(sb, session.user.id);
-          if (profile) {
-            redirectPostLogin(profile.rol);
+          const { data: aalData } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+
+          if (aalData?.currentLevel === 'aal2') {
+            const { data: prof } = await sb.from('perfiles').select('rol').eq('id', session.user.id).eq('activo', true).single();
+            if (prof) { redirectPostLogin(prof.rol); return; }
+          } else if (aalData?.nextLevel === 'aal2') {
+            const { data: factorsData } = await sb.auth.mfa.listFactors();
+            _pendingFactorId = factorsData?.totp?.[0]?.id;
+            showStep('stepMfa');
+            document.getElementById('mfaCode').focus();
+            return;
+          } else {
+            showStep('stepEnroll');
+            await startEnrollment();
             return;
           }
         }
 
-        MAINTEN.setupModalClose('recoveryModal');
-        MAINTEN.setupModalClose('qrModal');
+        // Sin sesión — configurar listeners del paso 1
+        setupStep1();
 
-        document.getElementById('loginForm').addEventListener('submit', handleLogin);
+      } catch (err) {
+        console.error('[MAINTEN] ERROR en init:', err);
+      }
+    })();
+
+    // Listeners para pasos 2 y 3 (siempre se configuran)
+    function setupMfaListeners() {
+      document.getElementById('mfaCode').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleMfaVerify();
+      });
+      document.getElementById('mfaBtn').addEventListener('click', handleMfaVerify);
+
+      document.getElementById('mfaBackLink').addEventListener('click', (e) => {
+        e.preventDefault();
+        showStep('stepPassword');
+        document.getElementById('email').focus();
+      });
+
+      document.getElementById('enrollCode').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleEnrollVerify();
+      });
+      document.getElementById('enrollBtn').addEventListener('click', handleEnrollVerify);
+      document.getElementById('secretToggle').addEventListener('click', toggleSecret);
+    }
+
+    // Listeners exclusivos del paso 1
+    function setupStep1() {
+      MAINTEN.setupModalClose('recoveryModal');
+      MAINTEN.setupModalClose('qrModal');
+      document.getElementById('loginForm').addEventListener('submit', handleLogin);
       document.getElementById('passwordToggle').addEventListener('click', togglePassword);
       document.getElementById('forgotPasswordLink').addEventListener('click', (e) => {
         e.preventDefault();
         MAINTEN.openModal('recoveryModal');
-        // Pre-fill with login email
-        const loginEmail = document.getElementById('email').value;
-        if (loginEmail) document.getElementById('recoveryEmail').value = loginEmail;
+        const v = document.getElementById('email').value;
+        if (v) document.getElementById('recoveryEmail').value = v;
       });
       document.getElementById('qrLoginLink').addEventListener('click', (e) => {
         e.preventDefault();
         MAINTEN.openModal('qrModal');
       });
-
       document.getElementById('recoveryEmail').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') handleRecovery();
       });
-      } catch(err) {
-        console.error('[MAINTEN] ERROR en init:', err);
-      }
-    })();
-
-    /**
-     * Load profile for already logged-in user.
-     */
-    async function loadExistingProfile(sb, userId) {
-      const { data } = await sb
-        .from('perfiles')
-        .select('rol')
-        .eq('id', userId)
-        .eq('activo', true)
-        .single();
-      return data;
     }
 
-    /**
-     * Handle login form submission.
-     */
+    // ── Paso 1: Login con email + password ─────────────────
     async function handleLogin(e) {
       e.preventDefault();
 
-      const email = document.getElementById('email').value.trim();
+      const email    = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
 
-      // Validate
       if (!email) {
-        showLoginError('Ingresa tu correo electrónico.');
+        showError('loginError', 'loginErrorMsg', 'Ingresa tu correo electrónico.');
         document.getElementById('email').focus();
         return;
       }
       if (!password) {
-        showLoginError('Ingresa tu contraseña.');
+        showError('loginError', 'loginErrorMsg', 'Ingresa tu contraseña.');
         document.getElementById('password').focus();
         return;
       }
 
-      // Show loading
-      setLoading(true);
-      hideLoginError();
+      setLoading('loginBtn', 'loginBtnText', 'loginSpinner', true, 'Ingresando…');
+      hideError('loginError');
 
       try {
-        const { data, error } = await MAINTEN.login(email, password);
+        const result = await MAINTEN.login(email, password);
 
-        if (error) {
-          const msg = translateAuthError(error.message);
-          showLoginError(msg);
-          setLoading(false);
+        if (result.error) {
+          showError('loginError', 'loginErrorMsg', translateAuthError(result.error.message));
+          setLoading('loginBtn', 'loginBtnText', 'loginSpinner', false, 'Iniciar sesión');
           return;
         }
 
-        // Success → redirect
-        MAINTEN.showToast('Bienvenido, ' + data.profile.nombre, 'success');
+        if (result.mfaRequired) {
+          _pendingFactorId = result.factors[0]?.id;
+          setLoading('loginBtn', 'loginBtnText', 'loginSpinner', false, 'Iniciar sesión');
+          showStep('stepMfa');
+          document.getElementById('mfaCode').focus();
+          return;
+        }
 
-        // Small delay for the toast
-        setTimeout(() => {
-          redirectPostLogin(data.profile.rol);
-        }, 300);
+        if (result.enrollmentRequired) {
+          setLoading('loginBtn', 'loginBtnText', 'loginSpinner', false, 'Iniciar sesión');
+          showStep('stepEnroll');
+          await startEnrollment();
+          return;
+        }
+
+        // Éxito total
+        MAINTEN.showToast('Bienvenido, ' + result.data.profile.nombre, 'success');
+        setTimeout(() => redirectPostLogin(result.data.profile.rol), 300);
 
       } catch (err) {
         console.error('Login error:', err);
-        showLoginError('Error inesperado. Intenta nuevamente.');
-        setLoading(false);
+        showError('loginError', 'loginErrorMsg', 'Error inesperado. Intenta nuevamente.');
+        setLoading('loginBtn', 'loginBtnText', 'loginSpinner', false, 'Iniciar sesión');
       }
     }
 
-    /**
-     * Redirect after successful login.
-     * Checks for stored redirect (from QR scan) first.
-     */
+    // ── Paso 2: Verificar código TOTP ──────────────────────
+    async function handleMfaVerify() {
+      const code = document.getElementById('mfaCode').value.trim();
+      if (!/^\d{6}$/.test(code)) {
+        showError('mfaError', 'mfaErrorMsg', 'Ingresa el código de 6 dígitos de tu autenticador.');
+        return;
+      }
+
+      setLoading('mfaBtn', 'mfaBtnText', 'mfaSpinner', true, 'Verificando…');
+      hideError('mfaError');
+
+      try {
+        const { error } = await MAINTEN.challengeAndVerifyMfa(_pendingFactorId, code);
+
+        if (error) {
+          showError('mfaError', 'mfaErrorMsg', translateMfaError(error.message));
+          setLoading('mfaBtn', 'mfaBtnText', 'mfaSpinner', false, 'Verificar');
+          document.getElementById('mfaCode').value = '';
+          document.getElementById('mfaCode').focus();
+          return;
+        }
+
+        await finishLogin();
+
+      } catch (err) {
+        console.error('MFA verify error:', err);
+        showError('mfaError', 'mfaErrorMsg', 'Error inesperado. Intenta nuevamente.');
+        setLoading('mfaBtn', 'mfaBtnText', 'mfaSpinner', false, 'Verificar');
+      }
+    }
+
+    // ── Paso 3a: Generar QR de inscripción ─────────────────
+    async function startEnrollment() {
+      document.getElementById('enrollLoading').style.display = 'block';
+      document.getElementById('enrollContent').style.display = 'none';
+      hideError('enrollError');
+
+      try {
+        // Limpiar factores sin verificar de intentos anteriores
+        const sb = MAINTEN.supabase();
+        const { data: existingFactors } = await sb.auth.mfa.listFactors();
+        const unverified = (existingFactors?.all || []).filter(f => f.status === 'unverified');
+        for (const f of unverified) {
+          await sb.auth.mfa.unenroll({ factorId: f.id });
+        }
+
+        const { data, error } = await MAINTEN.enrollMfa();
+
+        if (error) {
+          console.error('[2FA] enrollMfa error:', error);
+          document.getElementById('enrollLoading').innerHTML =
+            `<p style="color:var(--danger);font-size:13px;">Error al generar el código QR.<br>
+             <small style="opacity:0.8;">${error.message || JSON.stringify(error)}</small><br><br>
+             Recarga la página e intenta nuevamente.</p>`;
+          return;
+        }
+
+        _enrollingFactorId = data.id;
+        const qrImg = document.createElement('img');
+        qrImg.src = data.totp.qr_code;
+        qrImg.width = 160;
+        qrImg.height = 160;
+        qrImg.alt = 'QR 2FA';
+        const qrContainer = document.getElementById('qrContainer');
+        qrContainer.innerHTML = '';
+        qrContainer.appendChild(qrImg);
+        document.getElementById('secretBox').textContent = data.totp.secret;
+
+        document.getElementById('enrollLoading').style.display = 'none';
+        document.getElementById('enrollContent').style.display = 'block';
+        document.getElementById('enrollCode').focus();
+
+      } catch (err) {
+        console.error('Enrollment error:', err);
+        document.getElementById('enrollLoading').innerHTML =
+          `<p style="color:var(--danger);font-size:13px;">Error inesperado. Recarga la página e intenta nuevamente.</p>`;
+      }
+    }
+
+    // ── Paso 3b: Confirmar inscripción con primer código ───
+    async function handleEnrollVerify() {
+      const code = document.getElementById('enrollCode').value.trim();
+      if (!/^\d{6}$/.test(code)) {
+        showError('enrollError', 'enrollErrorMsg', 'Ingresa el código de 6 dígitos que muestra tu autenticador.');
+        return;
+      }
+
+      setLoading('enrollBtn', 'enrollBtnText', 'enrollSpinner', true, 'Confirmando…');
+      hideError('enrollError');
+
+      try {
+        const { error } = await MAINTEN.challengeAndVerifyMfa(_enrollingFactorId, code);
+
+        if (error) {
+          showError('enrollError', 'enrollErrorMsg', translateMfaError(error.message));
+          setLoading('enrollBtn', 'enrollBtnText', 'enrollSpinner', false, 'Confirmar y acceder');
+          document.getElementById('enrollCode').value = '';
+          document.getElementById('enrollCode').focus();
+          return;
+        }
+
+        MAINTEN.showToast('Autenticador configurado correctamente', 'success');
+        await finishLogin();
+
+      } catch (err) {
+        console.error('Enroll verify error:', err);
+        showError('enrollError', 'enrollErrorMsg', 'Error inesperado. Intenta nuevamente.');
+        setLoading('enrollBtn', 'enrollBtnText', 'enrollSpinner', false, 'Confirmar y acceder');
+      }
+    }
+
+    // ── Completar login: cargar perfil y redirigir ─────────
+    async function finishLogin() {
+      try {
+        const sb = MAINTEN.supabase();
+        const { data: { session } } = await sb.auth.getSession();
+        if (!session) { window.location.href = 'login.html'; return; }
+        const { data: prof } = await sb.from('perfiles').select('rol, nombre').eq('id', session.user.id).eq('activo', true).single();
+        if (prof) {
+          MAINTEN.showToast('Bienvenido, ' + prof.nombre, 'success');
+          setTimeout(() => redirectPostLogin(prof.rol), 300);
+        }
+      } catch (err) {
+        console.error('finishLogin error:', err);
+        window.location.href = 'dashboard.html';
+      }
+    }
+
+    // ── Helpers ────────────────────────────────────────────
+    function showStep(stepId) {
+      ['stepPassword', 'stepMfa', 'stepEnroll'].forEach(id => {
+        document.getElementById(id).style.display = id === stepId ? '' : 'none';
+      });
+    }
+
+    function showError(errorId, msgId, msg) {
+      const el = document.getElementById(errorId);
+      document.getElementById(msgId).textContent = msg;
+      el.classList.add('visible');
+    }
+
+    function hideError(errorId) {
+      document.getElementById(errorId).classList.remove('visible');
+    }
+
+    function setLoading(btnId, textId, spinnerId, loading, loadingText) {
+      document.getElementById(btnId).disabled = loading;
+      document.getElementById(textId).textContent = loading ? loadingText : document.getElementById(textId).dataset.default || '';
+      document.getElementById(spinnerId).style.display = loading ? 'inline-block' : 'none';
+    }
+
+    function togglePassword() {
+      const input = document.getElementById('password');
+      const icon  = document.getElementById('eyeIcon');
+      const show  = input.type === 'password';
+      input.type  = show ? 'text' : 'password';
+      icon.innerHTML = show
+        ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>'
+        : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+    }
+
+    function toggleSecret() {
+      const box = document.getElementById('secretBox');
+      const tog = document.getElementById('secretToggle');
+      const show = box.style.display === 'none' || !box.style.display;
+      box.style.display = show ? 'block' : 'none';
+      tog.textContent = show ? '¿No puedes escanear? Ocultar código manual ▲' : '¿No puedes escanear? Ver código manual ▼';
+    }
+
     function redirectPostLogin(rol) {
-      // Check URL param redirect — valida con new URL() para cubrir todos los bypasses
       const params = new URLSearchParams(window.location.search);
       const redirectParam = params.get('redirect');
       if (redirectParam) {
@@ -579,41 +904,44 @@
             return;
           }
         } catch {}
-        // Param inválido o externo: cae al default sin quedarse colgado
       }
-
-      // Check sessionStorage redirect
-      const storedRedirect = sessionStorage.getItem('mainten_redirect');
-      if (storedRedirect) {
+      const stored = sessionStorage.getItem('mainten_redirect');
+      if (stored) {
         sessionStorage.removeItem('mainten_redirect');
-        window.location.href = storedRedirect;
+        window.location.href = stored;
         return;
       }
-
-      // Default by role
       window.location.href = MAINTEN.getDefaultRoute(rol);
     }
 
-    /**
-     * Toggle password visibility.
-     */
-    function togglePassword() {
-      const input = document.getElementById('password');
-      const icon = document.getElementById('eyeIcon');
-      const isPassword = input.type === 'password';
-
-      input.type = isPassword ? 'text' : 'password';
-      icon.innerHTML = isPassword
-        ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>'
-        : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+    function translateAuthError(msg) {
+      const map = {
+        'Invalid login credentials':          'Correo o contraseña incorrectos.',
+        'Email not confirmed':                 'Tu correo no ha sido confirmado. Revisa tu bandeja de entrada.',
+        'User not found':                      'No se encontró un usuario con ese correo.',
+        'Too many requests':                   'Demasiados intentos. Espera un momento e intenta de nuevo.',
+        'Email rate limit exceeded':           'Se excedió el límite de envío de correos. Intenta más tarde.',
+        'For security purposes, you can only request this after': 'Por seguridad, espera un momento antes de intentar de nuevo.',
+      };
+      for (const [k, v] of Object.entries(map)) {
+        if (msg.includes(k)) return v;
+      }
+      return 'Error de autenticación. Verifica tus datos e intenta nuevamente.';
     }
 
-    /**
-     * Handle password recovery.
-     */
+    function translateMfaError(msg) {
+      if (!msg) return 'Código incorrecto. Intenta nuevamente.';
+      if (msg.includes('Invalid TOTP code') || msg.includes('invalid'))
+        return 'Código incorrecto. Asegúrate de ingresar el código actual de tu autenticador.';
+      if (msg.includes('expired'))
+        return 'El código expiró. Ingresa el código actual de tu autenticador.';
+      return 'Error al verificar el código. Intenta nuevamente.';
+    }
+
+    // ── Recuperación de contraseña ──────────────────────────
     async function handleRecovery() {
-      const email = document.getElementById('recoveryEmail').value.trim();
-      const errorEl = document.getElementById('recoveryError');
+      const email    = document.getElementById('recoveryEmail').value.trim();
+      const errorEl  = document.getElementById('recoveryError');
       const errorMsg = document.getElementById('recoveryErrorMsg');
 
       if (!email) {
@@ -641,12 +969,10 @@
           return;
         }
 
-        // Show success
         document.getElementById('recoveryForm').style.display = 'none';
         document.getElementById('recoverySuccess').classList.add('visible');
-        document.getElementById('recoveryFooter').innerHTML = `
-          <button class="btn btn-primary" onclick="MAINTEN.closeModal('recoveryModal')">Cerrar</button>
-        `;
+        document.getElementById('recoveryFooter').innerHTML =
+          `<button class="btn btn-primary" onclick="MAINTEN.closeModal('recoveryModal')">Cerrar</button>`;
 
       } catch (err) {
         console.error('Recovery error:', err);
@@ -655,51 +981,6 @@
         btn.disabled = false;
         btn.textContent = 'Enviar enlace';
       }
-    }
-
-    /**
-     * Translate Supabase auth errors to Spanish.
-     */
-    function translateAuthError(msg) {
-      const translations = {
-        'Invalid login credentials': 'Correo o contraseña incorrectos.',
-        'Email not confirmed': 'Tu correo no ha sido confirmado. Revisa tu bandeja de entrada.',
-        'User not found': 'No se encontró un usuario con ese correo.',
-        'Too many requests': 'Demasiados intentos. Espera un momento e intenta de nuevo.',
-        'Email rate limit exceeded': 'Se excedió el límite de envío de correos. Intenta más tarde.',
-        'For security purposes, you can only request this after': 'Por seguridad, espera un momento antes de intentar de nuevo.',
-      };
-
-      for (const [key, value] of Object.entries(translations)) {
-        if (msg.includes(key)) return value;
-      }
-      return 'Error de autenticación. Verifica tus datos e intenta nuevamente.';
-    }
-
-    /**
-     * Show/hide login error message.
-     */
-    function showLoginError(msg) {
-      const el = document.getElementById('loginError');
-      document.getElementById('loginErrorMsg').textContent = msg;
-      el.classList.add('visible');
-    }
-
-    function hideLoginError() {
-      document.getElementById('loginError').classList.remove('visible');
-    }
-
-    /**
-     * Set loading state on login button.
-     */
-    function setLoading(loading) {
-      const btn = document.getElementById('loginBtn');
-      const text = document.getElementById('loginBtnText');
-      const spinner = document.getElementById('loginSpinner');
-
-      btn.disabled = loading;
-      text.textContent = loading ? 'Ingresando...' : 'Iniciar sesión';
-      spinner.style.display = loading ? 'inline-block' : 'none';
     }
   </script>
 </body>

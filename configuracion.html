@@ -83,6 +83,45 @@
       line-height: 1.6; color: var(--text-1);
     }
     .audit-diff-empty { padding: 16px 12px; font-size: 12px; color: var(--text-3); text-align: center; }
+
+    /* ── Seguridad / 2FA ── */
+    .mfa-status-row {
+      display: flex; align-items: center; gap: 16px;
+      padding: 16px 0; border-bottom: 1px solid var(--border);
+    }
+    .mfa-status-row:last-child { border-bottom: none; }
+    .mfa-status-icon {
+      width: 44px; height: 44px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .mfa-status-icon.active { background: var(--success-bg); }
+    .mfa-status-icon.active svg { stroke: var(--success); }
+    .mfa-status-icon svg {
+      width: 22px; height: 22px; fill: none;
+      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .mfa-status-info { flex: 1; }
+    .mfa-status-info strong { display: block; font-size: 14px; color: var(--text-1); margin-bottom: 2px; }
+    .mfa-status-info span { font-size: 12px; color: var(--text-2); }
+    .mfa-reenroll-qr {
+      display: flex; justify-content: center; margin: 16px 0;
+      padding: 14px; background: #fff; border-radius: var(--radius-md); border: 1px solid var(--border);
+    }
+    .mfa-reenroll-qr svg { width: 160px; height: 160px; }
+    .mfa-secret-toggle {
+      font-size: 12px; color: var(--primary-light); cursor: pointer;
+      text-align: center; margin-bottom: 8px; user-select: none;
+    }
+    .mfa-secret-box {
+      display: none; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 8px 12px;
+      font-family: var(--font-mono); font-size: 12px; word-break: break-all;
+      text-align: center; color: var(--text-1); margin-bottom: 14px; letter-spacing: 2px;
+    }
+    .mfa-otp-input {
+      text-align: center; font-size: 24px; font-weight: 700;
+      letter-spacing: 10px; font-family: var(--font-mono, monospace);
+    }
   </style>
 </head>
 <body>
@@ -110,6 +149,10 @@
         <button class="tab" data-tab="audit">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
           Auditoría
+        </button>
+        <button class="tab" data-tab="seguridad">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Seguridad
         </button>
       </div>
 
@@ -181,6 +224,53 @@
         </div>
       </div>
 
+      <!-- ══ TAB: SEGURIDAD ══ -->
+      <div class="tab-panel" id="panel-seguridad">
+        <div class="card" style="max-width:540px;">
+          <div class="card-header">
+            <span class="card-title">Autenticación de dos factores (2FA)</span>
+          </div>
+
+          <div id="mfaLoading" style="padding:24px 0; text-align:center;">
+            <div class="spinner spinner-lg" style="margin:0 auto 8px;"></div>
+            <span style="font-size:12px; color:var(--text-3);">Verificando estado…</span>
+          </div>
+
+          <div id="mfaStatusBlock" style="display:none;">
+            <div class="mfa-status-row">
+              <div class="mfa-status-icon active">
+                <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </div>
+              <div class="mfa-status-info">
+                <strong>2FA activo</strong>
+                <span>Tu cuenta está protegida con Microsoft Authenticator u otra app TOTP.</span>
+              </div>
+              <span class="badge badge-activo">Activo</span>
+            </div>
+
+            <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border);">
+              <p style="font-size:13px; color:var(--text-2); margin-bottom:14px;">
+                Si cambiaste de celular o desinstalaste el autenticador, puedes reconectar tu cuenta aquí.
+                Se generará un nuevo código QR para escanear.
+              </p>
+              <button class="btn btn-outline" id="btnReenroll" onclick="openReenrollModal()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                Reconectar autenticador
+              </button>
+            </div>
+
+            <div style="margin-top:20px; padding:14px; background:var(--info-bg); border-radius:var(--radius-md); border:1px solid var(--info-border);">
+              <p style="font-size:12px; color:var(--text-2); margin:0;">
+                <strong style="color:var(--text-1);">¿Un usuario no puede acceder?</strong><br>
+                Si un usuario perdió su autenticador, elimina su factor 2FA desde el panel de Supabase
+                en <em>Authentication → Users → [usuario] → MFA Factors</em>.
+                El usuario deberá configurar un nuevo autenticador en su próximo inicio de sesión.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- ══ TAB: AUDITORÍA ══ -->
       <div class="tab-panel" id="panel-audit">
         <div class="filters-bar" style="margin-bottom:16px; flex-wrap:wrap;">
@@ -244,6 +334,57 @@
     </div>
   </div>
 
+  <!-- ═══ MODAL: Re-enrollar 2FA ═══ -->
+  <div class="modal-overlay" id="reenrollModal">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Reconectar autenticador</h3>
+        <button class="modal-close" onclick="MAINTEN.closeModal('reenrollModal')">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <!-- Paso A: Confirmar -->
+        <div id="reenrollStepConfirm">
+          <div style="text-align:center; padding:8px 0 16px;">
+            <div style="width:48px;height:48px;background:var(--warning-bg);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <p style="font-size:14px;font-weight:600;color:var(--text-1);margin-bottom:6px;">¿Estás seguro?</p>
+            <p style="font-size:13px;color:var(--text-2);">Se desconectará tu autenticador actual y deberás escanear un nuevo código QR para volver a acceder.</p>
+          </div>
+        </div>
+
+        <!-- Paso B: Escanear QR nuevo -->
+        <div id="reenrollStepQR" style="display:none;">
+          <div id="reenrollLoading" style="text-align:center;padding:24px 0;">
+            <div class="spinner spinner-lg" style="margin:0 auto 10px;"></div>
+            <span style="font-size:12px;color:var(--text-3);">Generando nuevo código QR…</span>
+          </div>
+          <div id="reenrollContent" style="display:none;">
+            <p style="font-size:12.5px;color:var(--text-2);margin-bottom:8px;">Escanea con Microsoft Authenticator y confirma con el código que aparece.</p>
+            <div class="mfa-reenroll-qr" id="reenrollQrContainer"></div>
+            <div class="mfa-secret-toggle" id="reenrollSecretToggle" onclick="toggleReenrollSecret()">Ver código manual ▼</div>
+            <div class="mfa-secret-box" id="reenrollSecretBox"></div>
+            <div class="login-error" id="reenrollError" style="margin-bottom:12px;">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+              <span id="reenrollErrorMsg"></span>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" style="text-align:center;display:block;">Código de confirmación</label>
+              <input type="text" id="reenrollCode" class="form-input mfa-otp-input"
+                inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000">
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" id="reenrollFooter">
+        <button class="btn btn-outline" onclick="MAINTEN.closeModal('reenrollModal')">Cancelar</button>
+        <button class="btn btn-warning" id="btnConfirmReenroll" onclick="startReenroll()">Sí, reconectar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ═══ MODAL: Sede ═══ -->
   <div class="modal-overlay" id="sedeModal">
     <div class="modal" style="max-width:480px;">
@@ -298,12 +439,17 @@
     const AUDIT_PAGE = 25;
     let auditPerfiles = {};
 
+    // ── Estado MFA ──
+    let _reenrollingFactorId = null;
+    let _oldFactorId = null;
+
     // ── Bootstrap ──
     MAINTEN.initPage({ navId: 'config', roles: ['admin'] }).then(async ({ profile }) => {
       if (!profile) return;
       setupTabs();
       MAINTEN.setupModalClose('sedeModal');
       MAINTEN.setupModalClose('auditModal');
+      MAINTEN.setupModalClose('reenrollModal');
       setupLogoPreview();
       await Promise.all([loadEmpresa(), loadSedes()]);
     });
@@ -319,8 +465,131 @@
           tab.classList.add('active');
           document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
           if (tab.dataset.tab === 'audit') loadAudit();
+          if (tab.dataset.tab === 'seguridad') loadMfaStatus();
         });
       });
+    }
+
+    // ════════════════════════════════════════════
+    //  SEGURIDAD — 2FA
+    // ════════════════════════════════════════════
+    async function loadMfaStatus() {
+      document.getElementById('mfaLoading').style.display = 'block';
+      document.getElementById('mfaStatusBlock').style.display = 'none';
+      try {
+        // Solo mostramos el bloque de estado (siempre aal2 al llegar aquí)
+        document.getElementById('mfaLoading').style.display = 'none';
+        document.getElementById('mfaStatusBlock').style.display = 'block';
+      } catch (err) {
+        console.error('loadMfaStatus error:', err);
+      }
+    }
+
+    async function openReenrollModal() {
+      document.getElementById('reenrollStepConfirm').style.display = 'block';
+      document.getElementById('reenrollStepQR').style.display = 'none';
+      document.getElementById('reenrollFooter').innerHTML = `
+        <button class="btn btn-outline" onclick="MAINTEN.closeModal('reenrollModal')">Cancelar</button>
+        <button class="btn btn-warning" id="btnConfirmReenroll" onclick="startReenroll()">Sí, reconectar</button>
+      `;
+      _reenrollingFactorId = null;
+      _oldFactorId = null;
+      MAINTEN.openModal('reenrollModal');
+    }
+
+    async function startReenroll() {
+      document.getElementById('btnConfirmReenroll').disabled = true;
+      document.getElementById('btnConfirmReenroll').textContent = 'Procesando…';
+
+      try {
+        // Obtener factor actual para desinscribir después de verificar el nuevo
+        const factors = await MAINTEN.getMfaFactors();
+        _oldFactorId = factors[0]?.id || null;
+
+        // Iniciar nueva inscripción
+        const { data, error } = await MAINTEN.enrollMfa();
+        if (error) throw error;
+
+        _reenrollingFactorId = data.id;
+
+        document.getElementById('reenrollStepConfirm').style.display = 'none';
+        document.getElementById('reenrollStepQR').style.display = 'block';
+        document.getElementById('reenrollLoading').style.display = 'block';
+        document.getElementById('reenrollContent').style.display = 'none';
+        document.getElementById('reenrollFooter').innerHTML = `
+          <button class="btn btn-outline" onclick="MAINTEN.closeModal('reenrollModal')">Cancelar</button>
+          <button class="btn btn-primary" onclick="confirmReenroll()">Confirmar</button>
+        `;
+
+        const reenrollImg = document.createElement('img');
+        reenrollImg.src = data.totp.qr_code;
+        reenrollImg.width = 160;
+        reenrollImg.height = 160;
+        reenrollImg.alt = 'QR 2FA';
+        const reenrollQrContainer = document.getElementById('reenrollQrContainer');
+        reenrollQrContainer.innerHTML = '';
+        reenrollQrContainer.appendChild(reenrollImg);
+        document.getElementById('reenrollSecretBox').textContent = data.totp.secret;
+        document.getElementById('reenrollLoading').style.display = 'none';
+        document.getElementById('reenrollContent').style.display = 'block';
+        document.getElementById('reenrollError').classList.remove('visible');
+        document.getElementById('reenrollCode').value = '';
+        document.getElementById('reenrollCode').focus();
+
+      } catch (err) {
+        console.error('startReenroll error:', err);
+        MAINTEN.showToast('Error al generar nuevo QR: ' + (err.message || ''), 'error');
+        MAINTEN.closeModal('reenrollModal');
+      }
+    }
+
+    async function confirmReenroll() {
+      const code = document.getElementById('reenrollCode').value.trim();
+      if (!/^\d{6}$/.test(code)) {
+        const el = document.getElementById('reenrollError');
+        document.getElementById('reenrollErrorMsg').textContent = 'Ingresa el código de 6 dígitos.';
+        el.classList.add('visible');
+        return;
+      }
+
+      const btn = document.querySelector('#reenrollFooter .btn-primary');
+      if (btn) { btn.disabled = true; btn.textContent = 'Verificando…'; }
+      document.getElementById('reenrollError').classList.remove('visible');
+
+      try {
+        const { error } = await MAINTEN.challengeAndVerifyMfa(_reenrollingFactorId, code);
+        if (error) {
+          const el = document.getElementById('reenrollError');
+          document.getElementById('reenrollErrorMsg').textContent =
+            error.message?.includes('invalid') ? 'Código incorrecto. Intenta con el código actual.' : 'Error al verificar. Intenta nuevamente.';
+          el.classList.add('visible');
+          if (btn) { btn.disabled = false; btn.textContent = 'Confirmar'; }
+          document.getElementById('reenrollCode').value = '';
+          document.getElementById('reenrollCode').focus();
+          return;
+        }
+
+        // Desinscribir factor anterior
+        if (_oldFactorId && _oldFactorId !== _reenrollingFactorId) {
+          await MAINTEN.unenrollMfa(_oldFactorId);
+        }
+
+        MAINTEN.closeModal('reenrollModal');
+        MAINTEN.showToast('Autenticador reconectado correctamente', 'success');
+
+      } catch (err) {
+        console.error('confirmReenroll error:', err);
+        MAINTEN.showToast('Error inesperado: ' + (err.message || ''), 'error');
+        if (btn) { btn.disabled = false; btn.textContent = 'Confirmar'; }
+      }
+    }
+
+    function toggleReenrollSecret() {
+      const box = document.getElementById('reenrollSecretBox');
+      const tog = document.getElementById('reenrollSecretToggle');
+      const show = box.style.display !== 'block';
+      box.style.display = show ? 'block' : 'none';
+      tog.textContent = show ? 'Ocultar código manual ▲' : 'Ver código manual ▼';
     }
 
     // ════════════════════════════════════════════

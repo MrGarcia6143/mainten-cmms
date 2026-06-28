@@ -1,20 +1,15 @@
 // ============================================================
 //  MAINTEN CMMS — Auth Helpers
-//  Sesión, perfil, roles y protección de rutas
+//  Sesión, perfil, roles, protección de rutas y MFA (2FA)
 // ============================================================
 
 window.MAINTEN = window.MAINTEN || {};
 
-// ── Cache del perfil del usuario logueado ──
 let _currentProfile = null;
 
 /**
- * Inicializa auth: verifica sesión y carga perfil.
+ * Inicializa auth: verifica sesión, exige MFA aal2, carga perfil.
  * Llamar al inicio de cada página protegida.
- * @param {Object} opts
- * @param {string[]} opts.rolesPermitidos - roles que pueden ver esta página
- * @param {string} opts.redirectTo - ruta si no tiene permiso (default: login.html)
- * @returns {Object} { session, profile }
  */
 async function initAuth(opts = {}) {
   const {
@@ -26,7 +21,6 @@ async function initAuth(opts = {}) {
   const { data: { session }, error } = await sb.auth.getSession();
 
   if (!session || error) {
-    // Guardar la URL actual para redirect post-login
     const currentPage = window.location.pathname + window.location.hash;
     if (currentPage !== '/login.html' && currentPage !== 'login.html') {
       sessionStorage.setItem('mainten_redirect', currentPage);
@@ -35,7 +29,13 @@ async function initAuth(opts = {}) {
     return { session: null, profile: null };
   }
 
-  // Cargar perfil desde perfiles
+  // ── MFA obligatorio: la sesión debe estar en aal2 ──
+  const { data: aalData } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (!aalData || aalData.currentLevel !== 'aal2') {
+    window.location.href = redirectTo;
+    return { session: null, profile: null };
+  }
+
   const profile = await loadProfile(sb, session.user.id);
 
   if (!profile) {
@@ -45,22 +45,17 @@ async function initAuth(opts = {}) {
     return { session: null, profile: null };
   }
 
-  // Verificar rol
   if (!rolesPermitidos.includes(profile.rol)) {
     window.location.href = getDefaultRoute(profile.rol);
     return { session, profile };
   }
 
-  // ── Chequeo de primer login ──
-  // No aplica si ya estamos en la página de configuración
   const paginaActual = window.location.pathname.split('/').pop().split('?')[0];
   if (paginaActual !== 'cambiar-password.html') {
-    // Forzar cambio de contraseña si el admin lo requirió
     if (profile.debe_cambiar_password) {
       window.location.href = 'cambiar-password.html';
       return { session, profile };
     }
-    // Supervisor/técnico sin sede asignada → deben elegir sede
     if (!profile.sede_id && profile.rol !== 'admin') {
       window.location.href = 'cambiar-password.html';
       return { session, profile };
@@ -71,10 +66,6 @@ async function initAuth(opts = {}) {
   return { session, profile };
 }
 
-/**
- * Carga el perfil del usuario desde la tabla perfiles,
- * incluyendo datos de la sede y empresa.
- */
 async function loadProfile(sb, userId) {
   const { data, error } = await sb
     .from('perfiles')
@@ -91,16 +82,10 @@ async function loadProfile(sb, userId) {
   return data;
 }
 
-/**
- * Retorna el perfil cacheado del usuario actual.
- */
 function getCurrentProfile() {
   return _currentProfile;
 }
 
-/**
- * Retorna la ruta por defecto según el rol.
- */
 function getDefaultRoute(rol) {
   switch (rol) {
     case 'admin':      return 'dashboard.html';
@@ -112,28 +97,99 @@ function getDefaultRoute(rol) {
 
 /**
  * Login con email y password.
- * @returns {Object} { data, error }
+ * Retorna { data, error } en éxito total,
+ * { mfaRequired, factors } si el usuario tiene 2FA enrollado,
+ * { enrollmentRequired } si el usuario aún no ha configurado 2FA.
  */
 async function login(email, password) {
   const sb = await window.MAINTEN.getSupabase();
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
-
   if (error) return { data: null, error };
 
-  // Cargar perfil
+  const { data: aalData } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+
+  // Tiene 2FA enrollado pero aún no verificado en esta sesión
+  if (aalData?.nextLevel === 'aal2' && aalData?.currentLevel !== 'aal2') {
+    const { data: factorsData } = await sb.auth.mfa.listFactors();
+    return { data: null, error: null, mfaRequired: true, factors: factorsData?.totp || [] };
+  }
+
+  // No tiene 2FA enrollado → debe inscribirse (obligatorio)
+  if (aalData?.currentLevel !== 'aal2') {
+    return { data: null, error: null, enrollmentRequired: true };
+  }
+
+  // Ya tiene aal2 (raro en primer login, pero posible con sesión persistida)
   const profile = await loadProfile(sb, data.user.id);
   if (!profile) {
     await sb.auth.signOut();
     return { data: null, error: { message: 'Usuario sin perfil asociado o desactivado.' } };
   }
-
   _currentProfile = profile;
   return { data: { session: data.session, profile }, error: null };
 }
 
+// ── MFA / 2FA ─────────────────────────────────────────────
+
 /**
- * Cierra sesión y redirige al login.
+ * Inicia la inscripción de un factor TOTP.
+ * Retorna { data: { id, totp: { qr_code, secret, uri } }, error }
  */
+async function enrollMfa() {
+  const sb = await window.MAINTEN.getSupabase();
+  const { data, error } = await sb.auth.mfa.enroll({
+    factorType: 'totp',
+    issuer: 'MAINTEN CMMS'
+  });
+  return { data, error };
+}
+
+/**
+ * Crea un challenge y verifica el código TOTP de una sola vez.
+ * Funciona tanto para verificación de login como para confirmar inscripción.
+ */
+async function challengeAndVerifyMfa(factorId, code) {
+  const sb = await window.MAINTEN.getSupabase();
+  const { data: challenge, error: challengeErr } = await sb.auth.mfa.challenge({ factorId });
+  if (challengeErr) return { error: challengeErr };
+  const { data, error } = await sb.auth.mfa.verify({
+    factorId,
+    challengeId: challenge.id,
+    code
+  });
+  return { data, error };
+}
+
+/**
+ * Desinscribe un factor MFA (para forzar re-inscripción).
+ */
+async function unenrollMfa(factorId) {
+  const sb = await window.MAINTEN.getSupabase();
+  const { error } = await sb.auth.mfa.unenroll({ factorId });
+  return { error };
+}
+
+/**
+ * Retorna los factores TOTP verificados del usuario actual.
+ */
+async function getMfaFactors() {
+  const sb = await window.MAINTEN.getSupabase();
+  const { data, error } = await sb.auth.mfa.listFactors();
+  if (error) return [];
+  return data?.totp || [];
+}
+
+/**
+ * Retorna el nivel de autenticación actual { currentLevel, nextLevel }.
+ */
+async function getMfaLevel() {
+  const sb = await window.MAINTEN.getSupabase();
+  const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  return data;
+}
+
+// ── Sesión ─────────────────────────────────────────────────
+
 async function logout() {
   try {
     const sb = await window.MAINTEN.getSupabase();
@@ -146,68 +202,33 @@ async function logout() {
   window.location.href = 'login.html';
 }
 
-/**
- * Verifica si el usuario actual tiene un rol específico.
- */
-function hasRole(rol) {
-  return _currentProfile?.rol === rol;
-}
+function hasRole(rol)    { return _currentProfile?.rol === rol; }
+function isAdmin()       { return hasRole('admin'); }
+function isSupervisor()  { return hasRole('supervisor'); }
+function isTecnico()     { return hasRole('tecnico'); }
+function getEmpresaId()  { return _currentProfile?.empresa_id; }
+function getSedeId()     { return _currentProfile?.sede_id; }
 
-/**
- * Verifica si el usuario es admin.
- */
-function isAdmin() {
-  return hasRole('admin');
-}
-
-/**
- * Verifica si el usuario es supervisor.
- */
-function isSupervisor() {
-  return hasRole('supervisor');
-}
-
-/**
- * Verifica si el usuario es técnico.
- */
-function isTecnico() {
-  return hasRole('tecnico');
-}
-
-/**
- * Retorna la empresa_id del usuario actual.
- */
-function getEmpresaId() {
-  return _currentProfile?.empresa_id;
-}
-
-/**
- * Retorna la sede_id del usuario actual (null si admin global).
- */
-function getSedeId() {
-  return _currentProfile?.sede_id;
-}
-
-/**
- * Escucha cambios en la sesión de auth.
- */
 async function onAuthStateChange(callback) {
   const sb = await window.MAINTEN.getSupabase();
-  sb.auth.onAuthStateChange((event, session) => {
-    callback(event, session);
-  });
+  sb.auth.onAuthStateChange((event, session) => { callback(event, session); });
 }
 
-// ── Exponer ──
-window.MAINTEN.initAuth = initAuth;
-window.MAINTEN.login = login;
-window.MAINTEN.logout = logout;
-window.MAINTEN.getCurrentProfile = getCurrentProfile;
-window.MAINTEN.getDefaultRoute = getDefaultRoute;
-window.MAINTEN.hasRole = hasRole;
-window.MAINTEN.isAdmin = isAdmin;
-window.MAINTEN.isSupervisor = isSupervisor;
-window.MAINTEN.isTecnico = isTecnico;
-window.MAINTEN.getEmpresaId = getEmpresaId;
-window.MAINTEN.getSedeId = getSedeId;
-window.MAINTEN.onAuthStateChange = onAuthStateChange;
+// ── Exponer ────────────────────────────────────────────────
+window.MAINTEN.initAuth              = initAuth;
+window.MAINTEN.login                 = login;
+window.MAINTEN.logout                = logout;
+window.MAINTEN.getCurrentProfile     = getCurrentProfile;
+window.MAINTEN.getDefaultRoute       = getDefaultRoute;
+window.MAINTEN.hasRole               = hasRole;
+window.MAINTEN.isAdmin               = isAdmin;
+window.MAINTEN.isSupervisor          = isSupervisor;
+window.MAINTEN.isTecnico             = isTecnico;
+window.MAINTEN.getEmpresaId          = getEmpresaId;
+window.MAINTEN.getSedeId             = getSedeId;
+window.MAINTEN.onAuthStateChange     = onAuthStateChange;
+window.MAINTEN.enrollMfa             = enrollMfa;
+window.MAINTEN.challengeAndVerifyMfa = challengeAndVerifyMfa;
+window.MAINTEN.unenrollMfa           = unenrollMfa;
+window.MAINTEN.getMfaFactors         = getMfaFactors;
+window.MAINTEN.getMfaLevel           = getMfaLevel;
