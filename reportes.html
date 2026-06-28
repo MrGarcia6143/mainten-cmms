@@ -104,6 +104,39 @@
       /* Fila de tarjetas: distribución ocupa todo el ancho, las otras dos side-by-side */
       .report-cards-row   { grid-template-columns: 1fr 1fr; }
       .report-cards-row > .report-card:first-child { grid-column: 1 / -1; }
+
+      /* KPI cards compactas — solo móvil, no afecta escritorio */
+      .report-grid > .kpi-grid {
+        width: 100%;
+        box-sizing: border-box;
+        gap: 8px;
+        margin-bottom: 0;
+      }
+      .report-grid > .kpi-grid .kpi-card {
+        padding: 8px 10px;
+        min-width: 0;
+        overflow: hidden;
+      }
+      .report-grid > .kpi-grid .kpi-value {
+        font-size: 17px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .report-grid > .kpi-grid .kpi-label {
+        font-size: 10px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .report-grid > .kpi-grid .kpi-icon {
+        flex-shrink: 0;
+        width: 24px;
+        height: 24px;
+      }
+      .report-grid > .kpi-grid .kpi-bottom {
+        margin-top: 2px;
+      }
     }
   </style>
 </head>
