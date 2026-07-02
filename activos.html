@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MAINTEN — Activos</title>
+  <title>Mantia — Activos</title>
   <link rel="stylesheet" href="css/main.css">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#1e3a5f">
+  <meta name="theme-color" content="#1e40af">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="MAINTEN">
+  <meta name="apple-mobile-web-app-title" content="Mantia">
+  <script src="js/app.js"></script>
   <style>
     /* ── Activos-specific ── */
     .view-table { display: block; }
@@ -2349,10 +2350,10 @@
       // Brand
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 20px Inter, sans-serif';
-      ctx.fillText('MAINTEN', 22, 37);
+      ctx.fillText('MANTIA', 22, 37);
       ctx.font = '11px Inter, sans-serif';
       ctx.fillStyle = 'rgba(255,255,255,0.55)';
-      ctx.fillText('SMART MAINTENANCE', 138, 37);
+      ctx.fillText('GESTION DE MANTENIMIENTO', 138, 37);
 
       // QR — derecha, centrado verticalmente en el área de contenido
       const qrSize = 236;
@@ -2524,11 +2525,11 @@
 
       const htmlParts = [
         '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">',
-        '<title>QR MAINTEN<\/title>',
+        '<title>QR Mantia<\/title>',
         '<style>' + css + '<\/style>',
         '<\/head><body>',
         '<div class="toolbar"><div>',
-        '<h1>Codigos QR - Activos MAINTEN<\/h1>',
+        '<h1>Codigos QR - Activos Mantia<\/h1>',
         '<p>' + cards.length + ' activo' + (cards.length !== 1 ? 's' : '') + ' | ' + fecha + '<\/p>',
         '<\/div>',
         '<button onclick="window.print()">Imprimir \/ Guardar PDF<\/button>',
@@ -2631,7 +2632,7 @@
 
       // ── Hoja 1: Instrucciones ──
       const instrRows = [
-        ['MAINTEN CMMS — Plantilla de Importación de Activos', `Generada el ${hoy}`],
+        ['Mantia CMMS — Plantilla de Importación de Activos', `Generada el ${hoy}`],
         ['Sistema de Gestión de Mantenimiento · v1.4', ''],
         ['', ''],
         ['CÓMO USAR ESTA PLANTILLA', ''],
@@ -2640,7 +2641,7 @@
         ['3.', 'Ingresa tus activos a partir de la fila 2, una fila por activo.'],
         ['4.', 'Los campos con (*) son obligatorios — sin ellos la fila se rechaza.'],
         ['5.', 'Usa los valores exactos de la hoja "Referencias" para Tipo, Frecuencia y Especialidad.'],
-        ['6.', 'Guarda el archivo y súbelo en MAINTEN → Activos → Importar Activos.'],
+        ['6.', 'Guarda el archivo y súbelo en Mantia → Activos → Importar Activos.'],
         ['', ''],
         ['CAMPOS OBLIGATORIOS (*)', ''],
         ['Código*',     'ID único del activo en la empresa (ej: BOM-0001). No puede repetirse.'],
@@ -2730,7 +2731,7 @@
       });
 
       XLSX.utils.book_append_sheet(wb, ws, 'Activos');
-      XLSX.writeFile(wb, 'MAINTEN_Plantilla_Activos.xlsx');
+      XLSX.writeFile(wb, 'Mantia_Plantilla_Activos.xlsx');
       MAINTEN.showToast('Plantilla descargada', 'success');
     }
 

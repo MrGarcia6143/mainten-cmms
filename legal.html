@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mantia — Información Legal</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1e40af">
+  <script src="js/app.js"></script>
+  <style>
+    .legal-page {
+      min-height: 100vh;
+      background: var(--bg);
+      padding: 24px 16px 64px;
+    }
+    .legal-container {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+    .legal-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .legal-header svg { flex-shrink: 0; }
+    .legal-header h1 { font-size: 20px; font-weight: 700; color: var(--text-1); }
+    .legal-header .sub { font-size: 12.5px; color: var(--text-2); margin-top: 2px; }
+    .legal-back {
+      margin-left: auto;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .legal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 28px 32px;
+    }
+    .legal-card h2 { font-size: 16px; font-weight: 700; color: var(--text-1); margin: 26px 0 10px; }
+    .legal-card h2:first-child { margin-top: 0; }
+    .legal-card h3 { font-size: 14px; font-weight: 600; color: var(--text-1); margin: 18px 0 8px; }
+    .legal-card p, .legal-card li { font-size: 13.5px; color: var(--text-2); line-height: 1.7; margin-bottom: 8px; }
+    .legal-card ul, .legal-card ol { padding-left: 22px; margin-bottom: 12px; }
+    .legal-card strong { color: var(--text-1); }
+    .legal-updated { font-size: 12px; color: var(--text-3); margin-bottom: 20px; }
+    .tabs { flex-wrap: wrap; }
+    @media (max-width: 768px) {
+      .legal-card { padding: 20px 18px; }
+      .tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+      .tabs::-webkit-scrollbar { display: none; }
+      .tab { white-space: nowrap; flex-shrink: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="legal-page">
+    <div class="legal-container">
+
+      <div class="legal-header">
+        <svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <linearGradient id="legalGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#1e40af"/>
+              <stop offset="1" stop-color="#06b6d4"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="15" fill="url(#legalGrad)"/>
+          <path d="M15 45 V 20 L 32 37 L 49 20 V 45" fill="none" stroke="#ffffff"
+            stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="32" cy="45" r="3.2" fill="#7dd3fc"/>
+        </svg>
+        <div>
+          <h1>Información Legal</h1>
+          <div class="sub">Mantia CMMS · Gestión Inteligente de Mantenimiento</div>
+        </div>
+        <a class="legal-back" href="login.html">← Volver al inicio de sesión</a>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="terminos" role="tab">Términos y Condiciones</button>
+        <button class="tab" data-tab="privacidad" role="tab">Privacidad</button>
+        <button class="tab" data-tab="cookies" role="tab">Cookies</button>
+        <button class="tab" data-tab="seguridad" role="tab">Seguridad</button>
+        <button class="tab" data-tab="sla" role="tab">SLA</button>
+      </div>
+
+      <!-- ══════ TÉRMINOS ══════ -->
+      <div class="legal-card tab-panel active" id="panel-terminos" role="tabpanel">
+        <p class="legal-updated">Última actualización: 1 de julio de 2026</p>
+        <h2>Términos y Condiciones de Uso</h2>
+        <p>Estos Términos y Condiciones regulan el acceso y uso de la plataforma <strong>Mantia CMMS</strong> (en adelante, "la Plataforma"), un sistema de gestión de mantenimiento computarizado ofrecido como servicio (SaaS).</p>
+
+        <h3>1. Aceptación</h3>
+        <p>Al acceder a la Plataforma con credenciales entregadas por su empresa, usted acepta estos términos. Si no está de acuerdo, debe abstenerse de utilizar el servicio.</p>
+
+        <h3>2. Cuentas y acceso</h3>
+        <ul>
+          <li>Las cuentas son personales e intransferibles. Usted es responsable de mantener la confidencialidad de sus credenciales y del código de verificación en dos pasos (2FA).</li>
+          <li>La Plataforma puede suspender cuentas ante uso indebido, intentos de acceso no autorizado o incumplimiento de estos términos.</li>
+          <li>El administrador de su empresa gestiona la creación, desactivación y roles de las cuentas de su organización.</li>
+        </ul>
+
+        <h3>3. Uso permitido</h3>
+        <ul>
+          <li>La Plataforma se destina exclusivamente a la gestión de activos, mantenimientos, órdenes de trabajo y reportes de su organización.</li>
+          <li>Queda prohibido intentar vulnerar la seguridad, extraer datos de otras organizaciones, realizar ingeniería inversa o usar la Plataforma para fines ilícitos.</li>
+        </ul>
+
+        <h3>4. Propiedad de los datos</h3>
+        <p>Los datos ingresados (activos, órdenes, registros, evidencias) son propiedad de la empresa contratante. Mantia actúa como encargado del tratamiento y no utiliza dichos datos para fines distintos a la prestación del servicio.</p>
+
+        <h3>5. Disponibilidad y respaldo</h3>
+        <p>El servicio se presta según el Acuerdo de Nivel de Servicio (SLA) descrito en esta misma página. Se realizan respaldos automáticos diarios de la base de datos.</p>
+
+        <h3>6. Limitación de responsabilidad</h3>
+        <p>La Plataforma es una herramienta de apoyo a la gestión. Las decisiones operativas y de seguridad industrial derivadas de la información registrada son responsabilidad de la empresa usuaria.</p>
+
+        <h3>7. Terminación y exportación de datos</h3>
+        <p>Al término del contrato, la empresa puede solicitar la exportación completa de sus datos (formatos CSV/Excel). Transcurrido el período de retención acordado, los datos se eliminan de forma definitiva.</p>
+
+        <h3>8. Legislación aplicable</h3>
+        <p>Estos términos se rigen por las leyes de la República de Chile. Cualquier controversia será sometida a los tribunales ordinarios de justicia de Santiago de Chile.</p>
+
+        <h3>9. Contacto legal</h3>
+        <p>Para consultas legales, escriba a <strong>legal@mantia.app</strong>.</p>
+      </div>
+
+      <!-- ══════ PRIVACIDAD ══════ -->
+      <div class="legal-card tab-panel" id="panel-privacidad" role="tabpanel">
+        <p class="legal-updated">Última actualización: 1 de julio de 2026</p>
+        <h2>Política de Privacidad</h2>
+        <p>Esta política describe cómo Mantia CMMS trata los datos personales, en cumplimiento de la <strong>Ley N° 19.628</strong> sobre Protección de la Vida Privada y la <strong>Ley N° 21.719</strong> de Protección de Datos Personales de Chile, con criterios compatibles con el RGPD europeo.</p>
+
+        <h3>1. Datos que tratamos</h3>
+        <ul>
+          <li><strong>Datos de cuenta:</strong> nombre, apellido, correo electrónico corporativo, rol y sede asignada.</li>
+          <li><strong>Datos de uso:</strong> registros de inicio y cierre de sesión, dirección IP, navegador y acciones de auditoría.</li>
+          <li><strong>Datos operativos:</strong> información de activos, órdenes de trabajo, evidencias y reportes que su empresa registra.</li>
+        </ul>
+
+        <h3>2. Finalidad</h3>
+        <p>Los datos se utilizan únicamente para: (a) prestar el servicio de gestión de mantenimiento; (b) seguridad y auditoría; (c) soporte técnico; y (d) obligaciones legales.</p>
+
+        <h3>3. Base de licitud</h3>
+        <p>El tratamiento se funda en la ejecución del contrato de servicios entre Mantia y la empresa contratante, y en el interés legítimo de mantener la seguridad de la Plataforma.</p>
+
+        <h3>4. Almacenamiento y transferencias</h3>
+        <p>Los datos se almacenan en infraestructura cloud (Supabase / AWS) con cifrado en tránsito (TLS) y en reposo. Puede existir transferencia internacional de datos a proveedores que cumplen estándares adecuados de protección.</p>
+
+        <h3>5. Conservación</h3>
+        <p>Los datos se conservan mientras la cuenta esté activa. Los registros de auditoría se conservan por un máximo de 24 meses. Al término del contrato aplica la política de retención y eliminación acordada.</p>
+
+        <h3>6. Derechos de los titulares</h3>
+        <p>Usted puede ejercer los derechos de acceso, rectificación, cancelación, oposición y portabilidad escribiendo a <strong>privacidad@mantia.app</strong> o a través del administrador de su empresa. También puede solicitar la eliminación de su cuenta.</p>
+
+        <h3>7. Datos almacenados en su dispositivo</h3>
+        <p>Para el <strong>modo offline</strong>, la Plataforma guarda en su dispositivo una copia local de los datos ya consultados. Esta copia se elimina automáticamente al cerrar sesión.</p>
+      </div>
+
+      <!-- ══════ COOKIES ══════ -->
+      <div class="legal-card tab-panel" id="panel-cookies" role="tabpanel">
+        <p class="legal-updated">Última actualización: 1 de julio de 2026</p>
+        <h2>Política de Cookies y Almacenamiento Local</h2>
+        <p>Mantia CMMS <strong>no utiliza cookies de publicidad ni de seguimiento de terceros</strong>. Solo empleamos almacenamiento estrictamente necesario para el funcionamiento del servicio:</p>
+        <ul>
+          <li><strong>Sesión de autenticación</strong> (localStorage): token seguro emitido por Supabase Auth para mantener su sesión iniciada.</li>
+          <li><strong>Preferencia de tema</strong> (localStorage: <code>mantia_theme</code>): recuerda si usted eligió tema claro u oscuro.</li>
+          <li><strong>Caché offline</strong> (Cache Storage): copia local de páginas y datos consultados, para que la aplicación funcione sin conexión.</li>
+        </ul>
+        <p>Al ser almacenamiento técnico esencial, no requiere consentimiento adicional según la normativa vigente. Puede eliminarlo en cualquier momento cerrando sesión o borrando los datos del sitio desde su navegador.</p>
+      </div>
+
+      <!-- ══════ SEGURIDAD ══════ -->
+      <div class="legal-card tab-panel" id="panel-seguridad" role="tabpanel">
+        <p class="legal-updated">Última actualización: 1 de julio de 2026</p>
+        <h2>Política de Seguridad de la Información</h2>
+        <h3>Medidas implementadas</h3>
+        <ul>
+          <li><strong>Autenticación en dos pasos (2FA) obligatoria</strong> mediante aplicaciones TOTP (Microsoft/Google Authenticator).</li>
+          <li><strong>Cifrado</strong>: HTTPS/TLS obligatorio en todas las comunicaciones; contraseñas almacenadas con hash bcrypt.</li>
+          <li><strong>Separación multi-empresa</strong>: aislamiento de datos por empresa mediante Row Level Security (RLS) a nivel de base de datos.</li>
+          <li><strong>Control de acceso por roles</strong>: administrador, supervisor y técnico, con permisos por módulo y por sede.</li>
+          <li><strong>Cierre automático de sesión</strong> tras 30 minutos de inactividad.</li>
+          <li><strong>Auditoría</strong>: registro de accesos y acciones relevantes con usuario, fecha, IP y navegador.</li>
+          <li><strong>Cabeceras de seguridad</strong>: CSP, X-Frame-Options, nosniff y política de referrer estricta.</li>
+          <li><strong>Respaldos automáticos diarios</strong> con capacidad de restauración.</li>
+        </ul>
+        <h3>Reporte de vulnerabilidades</h3>
+        <p>Si detecta una vulnerabilidad, repórtela de forma responsable a <strong>seguridad@mantia.app</strong>. Nos comprometemos a responder dentro de 72 horas hábiles.</p>
+      </div>
+
+      <!-- ══════ SLA ══════ -->
+      <div class="legal-card tab-panel" id="panel-sla" role="tabpanel">
+        <p class="legal-updated">Última actualización: 1 de julio de 2026</p>
+        <h2>Acuerdo de Nivel de Servicio (SLA)</h2>
+        <h3>Disponibilidad</h3>
+        <ul>
+          <li>Objetivo de disponibilidad mensual: <strong>99,5%</strong> (excluye mantenciones programadas).</li>
+          <li>Las mantenciones programadas se notifican con al menos 48 horas de anticipación y se ejecutan fuera de horario hábil.</li>
+        </ul>
+        <h3>Soporte</h3>
+        <ul>
+          <li><strong>Incidentes críticos</strong> (servicio no disponible): primera respuesta en 4 horas hábiles.</li>
+          <li><strong>Incidentes mayores</strong> (funcionalidad degradada): primera respuesta en 8 horas hábiles.</li>
+          <li><strong>Consultas generales</strong>: respuesta en 2 días hábiles.</li>
+          <li>Canal de soporte: <strong>soporte@mantia.app</strong>.</li>
+        </ul>
+        <h3>Respaldos y recuperación</h3>
+        <ul>
+          <li>Respaldos automáticos diarios de la base de datos (retención 30 días).</li>
+          <li>Objetivo de punto de recuperación (RPO): 24 horas. Objetivo de tiempo de recuperación (RTO): 8 horas.</li>
+        </ul>
+        <h3>Tratamiento de datos (DPA)</h3>
+        <p>Mantia actúa como encargado del tratamiento de los datos de la empresa contratante, conforme a la Política de Privacidad. A solicitud del cliente se suscribe un Acuerdo de Tratamiento de Datos (DPA) específico.</p>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>

@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MAINTEN — Reportes</title>
+  <title>Mantia — Reportes</title>
   <link rel="stylesheet" href="css/main.css">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#1e3a5f">
+  <meta name="theme-color" content="#1e40af">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="MAINTEN">
+  <meta name="apple-mobile-web-app-title" content="Mantia">
+  <script src="js/app.js"></script>
   <style>
     .report-controls {
       display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
@@ -1752,13 +1753,13 @@
         + '@media print{body{padding:16px}@page{margin:1.5cm;size:A4}}';
 
       const hdr = '<div class="header">'
-        + '<div><div style="font-size:11px;color:#94a3b8;font-weight:600;letter-spacing:.05em;">MAINTEN CMMS</div>'
+        + '<div><div style="font-size:11px;color:#94a3b8;font-weight:600;letter-spacing:.05em;">MANTIA CMMS</div>'
         + '<h1>' + MAINTEN.escapeHtml(title) + '</h1>'
         + '<div style="font-size:11px;color:#64748b;margin-top:4px;">Período: ' + anio + '</div></div>'
         + '<div class="meta">' + fecha + '<br>Documento confidencial — Uso interno</div>'
         + '</div>';
 
-      const ftr = '<div class="footer"><span>Documento confidencial — Uso interno</span><span>MAINTEN CMMS</span></div>';
+      const ftr = '<div class="footer"><span>Documento confidencial — Uso interno</span><span>MANTIA CMMS</span></div>';
 
       const d = win.document;
       d.open();
@@ -1807,7 +1808,7 @@
           columns: [
             {
               stack: [
-                { text: 'MAINTEN CMMS', fontSize: 13, bold: true, color: '#1e3a5f' },
+                { text: 'MANTIA CMMS', fontSize: 13, bold: true, color: '#1e40af' },
                 { text: 'Sistema de Gestión de Mantenimiento', fontSize: 8, color: '#94a3b8', margin: [0, 2, 0, 0] }
               ]
             },

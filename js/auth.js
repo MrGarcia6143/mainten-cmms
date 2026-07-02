@@ -139,7 +139,7 @@ async function enrollMfa() {
   const sb = await window.MAINTEN.getSupabase();
   const { data, error } = await sb.auth.mfa.enroll({
     factorType: 'totp',
-    issuer: 'MAINTEN CMMS'
+    issuer: 'Mantia CMMS'
   });
   return { data, error };
 }
@@ -196,6 +196,10 @@ async function logout() {
     await sb.auth.signOut();
   } catch (e) {
     console.error('Error al cerrar sesión:', e);
+  }
+  // Limpiar datos cacheados para modo offline (privacidad en equipos compartidos)
+  if (window.MAINTEN.clearOfflineCache) {
+    try { await window.MAINTEN.clearOfflineCache(); } catch (e) { /* sin soporte */ }
   }
   _currentProfile = null;
   sessionStorage.removeItem('mainten_redirect');

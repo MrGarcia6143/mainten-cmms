@@ -1,11 +1,12 @@
 {
-  "name": "MAINTEN CMMS",
-  "short_name": "MAINTEN",
-  "description": "Sistema de gestión de mantenimiento",
+  "name": "Mantia CMMS",
+  "short_name": "Mantia",
+  "description": "Gestión inteligente de mantenimiento para empresas",
   "start_url": "/login",
   "display": "standalone",
-  "background_color": "#1a2035",
-  "theme_color": "#1e3a5f",
+  "background_color": "#0f172a",
+  "theme_color": "#1e40af",
+  "lang": "es",
   "icons": [
     {
       "src": "/favicon.svg",

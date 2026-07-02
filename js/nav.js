@@ -1,9 +1,27 @@
 // ============================================================
-//  MAINTEN CMMS — Navegación (Sidebar) + Notificaciones
-//  Renderiza sidebar + mobile header + active state
+//  MANTIA CMMS — Navegación (Sidebar) + Notificaciones
+//  Renderiza sidebar + mobile header + bottom nav + active state
 // ============================================================
 
 window.MAINTEN = window.MAINTEN || {};
+
+// ── Isotipo de marca (gradiente azul-cian, "M" geométrica) ──
+function brandMark(size = 32) {
+  const uid = 'mg' + Math.random().toString(36).slice(2, 7);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
+    <defs>
+      <linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#1e40af"/>
+        <stop offset="1" stop-color="#06b6d4"/>
+      </linearGradient>
+    </defs>
+    <rect width="64" height="64" rx="15" fill="url(#${uid})"/>
+    <path d="M15 45 V 20 L 32 37 L 49 20 V 45" fill="none" stroke="#ffffff"
+      stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="32" cy="45" r="3.2" fill="#7dd3fc"/>
+  </svg>`;
+}
+window.MAINTEN.brandMark = brandMark;
 
 // ── SVG icon paths (inline, sin dependencias) ──
 const NAV_ICONS = {
@@ -22,6 +40,7 @@ const NAV_ICONS = {
   menu:           '<line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/>',
   x:              '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
   bell:           '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+  help:           '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
   alert_tri:      '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
   info_circle:    '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
 };
@@ -114,11 +133,11 @@ function renderSidebar(activeId) {
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-logo">
         <div class="sidebar-logo-icon">
-          ${svgIcon('wrench', 20)}
+          ${brandMark(32)}
         </div>
         <div class="sidebar-logo-text">
-          <span class="brand">MAINTEN</span>
-          <span class="tagline">Smart Maintenance</span>
+          <span class="brand">MANTIA</span>
+          <span class="tagline">Gestión de Mantenimiento</span>
         </div>
       </div>
 
@@ -133,11 +152,15 @@ function renderSidebar(activeId) {
           <div class="sidebar-user-role">${rolLabel}${profile.sede ? ' · ' + profile.sede.nombre : ''}</div>
         </div>
         <div class="sidebar-footer-actions">
-          <button class="sidebar-icon-btn" id="btnNotif" onclick="MAINTEN.toggleNotifPanel()" title="Notificaciones">
+          <button class="sidebar-icon-btn" data-theme-toggle onclick="MAINTEN.toggleTheme()" title="Cambiar tema"></button>
+          <button class="sidebar-icon-btn" onclick="MAINTEN.openHelp()" title="Ayuda y atajos" aria-label="Ayuda y atajos">
+            ${svgIcon('help')}
+          </button>
+          <button class="sidebar-icon-btn" id="btnNotif" onclick="MAINTEN.toggleNotifPanel()" title="Notificaciones" aria-label="Notificaciones">
             ${svgIcon('bell')}
             <span class="notif-badge" id="notifBadge" style="display:none;"></span>
           </button>
-          <button class="sidebar-icon-btn sidebar-logout" onclick="MAINTEN.logout()" title="Cerrar sesión">
+          <button class="sidebar-icon-btn sidebar-logout" onclick="MAINTEN.logout()" title="Cerrar sesión" aria-label="Cerrar sesión">
             ${svgIcon('logout')}
           </button>
         </div>
@@ -147,12 +170,39 @@ function renderSidebar(activeId) {
 
   const mobileHTML = `
     <div class="mobile-header" id="mobileHeader" style="display:none;">
-      <button class="mobile-menu-btn" onclick="MAINTEN.toggleSidebar()">
+      <button class="mobile-menu-btn" onclick="MAINTEN.toggleSidebar()" aria-label="Abrir menú">
         ${svgIcon('menu', 22)}
       </button>
-      <span style="font-weight:600; font-size:15px;">MAINTEN</span>
+      <span style="display:flex; align-items:center; gap:8px; font-weight:700; font-size:15px; letter-spacing:0.5px;">
+        ${brandMark(24)} MANTIA
+      </span>
+      <button class="mobile-menu-btn" style="margin-left:auto; position:relative;" onclick="MAINTEN.toggleNotifPanel()" aria-label="Notificaciones">
+        ${svgIcon('bell', 20)}
+        <span class="notif-badge" id="notifBadgeMobile" style="display:none;"></span>
+      </button>
     </div>
     <div class="mobile-backdrop" id="mobileBackdrop" onclick="MAINTEN.closeSidebar()"></div>
+  `;
+
+  // ── Bottom nav (móvil): accesos principales + menú ──
+  const bottomIds = ['dashboard', 'activos', 'ordenes', 'mantenimientos'];
+  const bottomLabels = { dashboard: 'Inicio', activos: 'Activos', ordenes: 'Órdenes', mantenimientos: 'Registros' };
+  const bottomNavHTML = `
+    <nav class="bottom-nav" id="bottomNav" aria-label="Navegación principal">
+      ${bottomIds.map(id => {
+        const item = NAV_ITEMS_DICT[id];
+        return `
+        <a href="${item.href}" class="bottom-nav-item${id === activeId ? ' active' : ''}" aria-label="${item.label}">
+          ${svgIcon(item.icon, 21)}
+          <span>${bottomLabels[id] || item.label}</span>
+          ${item.badge ? `<span class="bottom-nav-badge" id="navBadgeBottom_${id}" style="display:none;"></span>` : ''}
+        </a>`;
+      }).join('')}
+      <button class="bottom-nav-item" onclick="MAINTEN.toggleSidebar()" aria-label="Más opciones">
+        ${svgIcon('menu', 21)}
+        <span>Menú</span>
+      </button>
+    </nav>
   `;
 
   // Panel de notificaciones (se inserta en body, fuera del layout)
@@ -181,10 +231,23 @@ function renderSidebar(activeId) {
   const appLayout = document.querySelector('.app-layout');
   if (appLayout) {
     appLayout.insertAdjacentHTML('afterbegin', sidebarHTML + mobileHTML);
-    document.body.insertAdjacentHTML('beforeend', notifHTML);
+    document.body.insertAdjacentHTML('beforeend', notifHTML + bottomNavHTML);
+
+    // Skip link (accesibilidad teclado / lector de pantalla)
+    const mainContent = document.querySelector('.main-content');
+    if (mainContent) {
+      mainContent.tabIndex = -1;
+      const skip = document.createElement('a');
+      skip.href = '#';
+      skip.className = 'skip-link';
+      skip.textContent = 'Saltar al contenido principal';
+      skip.addEventListener('click', (e) => { e.preventDefault(); mainContent.focus(); });
+      document.body.insertAdjacentElement('afterbegin', skip);
+    }
   }
 
   _injectNotifStyles();
+  if (window.MAINTEN.refreshThemeButtons) window.MAINTEN.refreshThemeButtons();
   loadNavBadges();
   handleResize();
   window.addEventListener('resize', handleResize);
@@ -364,6 +427,11 @@ async function loadNavBadges() {
       badgeOt.textContent = otCount;
       badgeOt.style.display = '';
     }
+    const badgeOtBottom = document.getElementById('navBadgeBottom_ordenes');
+    if (badgeOtBottom && otCount > 0) {
+      badgeOtBottom.textContent = otCount > 99 ? '99+' : otCount;
+      badgeOtBottom.style.display = '';
+    }
 
     // Badge de notificaciones no leídas
     const { count: notifCount } = await sb
@@ -372,15 +440,15 @@ async function loadNavBadges() {
       .eq('usuario_id', profile.id)
       .eq('leida', false);
 
-    const badgeNotif = document.getElementById('notifBadge');
-    if (badgeNotif) {
+    [document.getElementById('notifBadge'), document.getElementById('notifBadgeMobile')].forEach(badgeNotif => {
+      if (!badgeNotif) return;
       if (notifCount > 0) {
         badgeNotif.textContent = notifCount > 99 ? '99+' : notifCount;
         badgeNotif.style.display = '';
       } else {
         badgeNotif.style.display = 'none';
       }
-    }
+    });
   } catch (e) {
     // error de red — badges no se muestran
   }
