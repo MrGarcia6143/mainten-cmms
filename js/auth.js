@@ -6,9 +6,46 @@
 window.MAINTEN = window.MAINTEN || {};
 
 let _currentProfile = null;
+let _offlineSession = false;
+
+const PROFILE_CACHE_KEY = 'mantia_profile';
+
+// ── Caché local del perfil (habilita la sesión offline) ──
+function _cacheProfile(profile) {
+  try { localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(profile)); } catch (e) { /* storage lleno */ }
+}
+
+function _getCachedProfile() {
+  try {
+    const raw = localStorage.getItem(PROFILE_CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+
+function _clearCachedProfile() {
+  try { localStorage.removeItem(PROFILE_CACHE_KEY); } catch (e) { /* noop */ }
+}
+
+/**
+ * Intenta continuar en modo offline con el perfil cacheado.
+ * Retorna el resultado de sesión offline o null si no es posible.
+ */
+function _tryOfflineSession(rolesPermitidos) {
+  const cached = _getCachedProfile();
+  if (!cached) return null;
+  if (!rolesPermitidos.includes(cached.rol)) return null;
+  _currentProfile = cached;
+  _offlineSession = true;
+  console.warn('[Mantia] Sin conexión — sesión offline en modo lectura.');
+  if (window.MAINTEN.showToast) {
+    setTimeout(() => window.MAINTEN.showToast('Modo offline: mostrando datos guardados', 'warning', 6000), 400);
+  }
+  return { session: null, profile: cached, offline: true };
+}
 
 /**
  * Inicializa auth: verifica sesión, exige MFA aal2, carga perfil.
+ * Si no hay conexión, continúa en modo lectura con el perfil cacheado.
  * Llamar al inicio de cada página protegida.
  */
 async function initAuth(opts = {}) {
@@ -17,10 +54,24 @@ async function initAuth(opts = {}) {
     redirectTo = 'login.html'
   } = opts;
 
-  const sb = await window.MAINTEN.getSupabase();
-  const { data: { session }, error } = await sb.auth.getSession();
+  let sb, session, error;
+  try {
+    sb = await window.MAINTEN.getSupabase();
+    ({ data: { session }, error } = await sb.auth.getSession());
+  } catch (e) {
+    // Red caída o librería no disponible → intentar sesión offline
+    const off = _tryOfflineSession(rolesPermitidos);
+    if (off) return off;
+    window.location.href = redirectTo;
+    return { session: null, profile: null };
+  }
 
   if (!session || error) {
+    // Sin sesión válida: si es por falta de red (token expirado sin refresh), usar caché
+    if (!navigator.onLine) {
+      const off = _tryOfflineSession(rolesPermitidos);
+      if (off) return off;
+    }
     const currentPage = window.location.pathname + window.location.hash;
     if (currentPage !== '/login.html' && currentPage !== 'login.html') {
       sessionStorage.setItem('mainten_redirect', currentPage);
@@ -30,8 +81,17 @@ async function initAuth(opts = {}) {
   }
 
   // ── MFA obligatorio: la sesión debe estar en aal2 ──
-  const { data: aalData } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (!aalData || aalData.currentLevel !== 'aal2') {
+  try {
+    const { data: aalData } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (!aalData || aalData.currentLevel !== 'aal2') {
+      window.location.href = redirectTo;
+      return { session: null, profile: null };
+    }
+  } catch (e) {
+    if (!navigator.onLine) {
+      const off = _tryOfflineSession(rolesPermitidos);
+      if (off) return off;
+    }
     window.location.href = redirectTo;
     return { session: null, profile: null };
   }
@@ -39,6 +99,11 @@ async function initAuth(opts = {}) {
   const profile = await loadProfile(sb, session.user.id);
 
   if (!profile) {
+    // Falla de red al cargar el perfil → modo offline; falla real → logout
+    if (!navigator.onLine) {
+      const off = _tryOfflineSession(rolesPermitidos);
+      if (off) return off;
+    }
     console.error('No se encontró perfil para el usuario:', session.user.id);
     await sb.auth.signOut();
     window.location.href = redirectTo;
@@ -63,6 +128,8 @@ async function initAuth(opts = {}) {
   }
 
   _currentProfile = profile;
+  _offlineSession = false;
+  _cacheProfile(profile);
   return { session, profile };
 }
 
@@ -201,10 +268,14 @@ async function logout() {
   if (window.MAINTEN.clearOfflineCache) {
     try { await window.MAINTEN.clearOfflineCache(); } catch (e) { /* sin soporte */ }
   }
+  _clearCachedProfile();
   _currentProfile = null;
+  _offlineSession = false;
   sessionStorage.removeItem('mainten_redirect');
   window.location.href = 'login.html';
 }
+
+function isOfflineSession() { return _offlineSession; }
 
 function hasRole(rol)    { return _currentProfile?.rol === rol; }
 function isAdmin()       { return hasRole('admin'); }
@@ -220,6 +291,7 @@ async function onAuthStateChange(callback) {
 
 // ── Exponer ────────────────────────────────────────────────
 window.MAINTEN.initAuth              = initAuth;
+window.MAINTEN.isOfflineSession      = isOfflineSession;
 window.MAINTEN.login                 = login;
 window.MAINTEN.logout                = logout;
 window.MAINTEN.getCurrentProfile     = getCurrentProfile;

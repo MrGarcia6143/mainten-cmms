@@ -9,7 +9,7 @@ const _PLAN_CONFIG = {
   starter: {
     maxUsuarios:         8,
     maxActivos:          150,
-    canAutoPlanes:       false,
+    canAutoPlanes:       true,
     canDashboardKPI:     false,
     canAuditReports:     false,
     canPDFExport:        false,

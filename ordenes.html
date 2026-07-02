@@ -620,16 +620,9 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">Checklist de actividades <span style="font-size:11px; color:var(--text-3); font-weight:400;">(opcional)</span></label>
-            <div id="checklistBuilderItems" style="border:1px solid var(--border); border-radius:var(--radius-md); background:var(--surface-hover); padding:4px 0; min-height:42px;">
-              <p id="checklistBuilderEmpty" style="font-size:12px; color:var(--text-3); padding:10px 12px; margin:0;">Sin actividades. Agrega ítems con el botón.</p>
-            </div>
-            <button type="button" onclick="addChecklistBuilderItem()"
-              style="margin-top:8px; display:flex; align-items:center; gap:4px; padding:7px 14px; border:1px dashed var(--border); border-radius:var(--radius-md); background:none; color:var(--text-2); font-size:13px; cursor:pointer; width:100%; justify-content:center; font-family:inherit; transition:border-color 0.15s, color 0.15s;"
-              onmouseover="this.style.borderColor='var(--primary)';this.style.color='var(--primary)'"
-              onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-2)'">
-              + Agregar ítem al checklist
-            </button>
+            <label class="form-label">Formulario de ejecución <span style="font-size:11px; color:var(--text-3); font-weight:400;">(opcional)</span></label>
+            <p class="form-hint" style="margin:0 0 10px;">Campos que el técnico completará al ejecutar la orden: casillas, textos, mediciones, listas y fechas.</p>
+            <div id="otFormBuilderContainer" class="fb-container"></div>
           </div>
         </form>
       </div>
@@ -712,6 +705,7 @@
   <script src="js/auth.js"></script>
   <script src="js/nav.js"></script>
   <script src="js/utils.js"></script>
+  <script src="js/formbuilder.js"></script>
 
   <script>
     // ════════════════════════════════════════
@@ -730,8 +724,6 @@
     let completingOT = null;
     let compFotosFiles = [];
     let compTaskFotos = {};
-    let _checklistItems = [];
-    let _checklistIdCounter = 0;
     let _selectedActivoIds = []; // { [itemIndex]: File[] }
     let viewMode = 'table';
     const KANBAN_PAGE = 10;
@@ -1135,75 +1127,23 @@
     }
 
     // ════════════════════════════════════════
-    //  CHECKLIST BUILDER
+    //  FORM BUILDER (definición del formulario de la OT)
     // ════════════════════════════════════════
-    function addChecklistBuilderItem() {
-      _checklistItems.push({ id: ++_checklistIdCounter });
-      _renderChecklistBuilder();
-    }
+    let _otFormBuilder = null;
 
-    function removeChecklistBuilderItem(id) {
-      _checklistItems = _checklistItems.filter(x => x.id !== id);
-      _renderChecklistBuilder();
-    }
-
-    function _renderChecklistBuilder() {
-      const container = document.getElementById('checklistBuilderItems');
-      if (!_checklistItems.length) {
-        container.innerHTML = '<p id="checklistBuilderEmpty" style="font-size:12px; color:var(--text-3); padding:10px 12px; margin:0;">Sin actividades. Agrega ítems con el botón.</p>';
-        return;
+    function _ensureFormBuilder() {
+      if (!_otFormBuilder) {
+        _otFormBuilder = MAINTEN.FormBuilder.create(document.getElementById('otFormBuilderContainer'), []);
       }
-      container.innerHTML = _checklistItems.map((item, i) => `
-        <div style="display:flex; align-items:center; gap:8px; padding:8px 10px; border-bottom:${i < _checklistItems.length - 1 ? '1px solid var(--border-light)' : 'none'};">
-          <span style="font-size:11px; color:var(--text-3); flex-shrink:0; width:18px; text-align:center; font-weight:600;">${i + 1}</span>
-          <input type="text" id="chkBText_${item.id}" placeholder="Descripción de la actividad..."
-            style="flex:1; font-size:13px; padding:5px 10px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); color:var(--text-1); font-family:inherit; outline:none;"
-            maxlength="200">
-          <label style="display:flex; align-items:center; gap:4px; font-size:12px; color:var(--text-2); white-space:nowrap; cursor:pointer; flex-shrink:0; user-select:none;">
-            <input type="checkbox" id="chkBReq_${item.id}" style="accent-color:var(--danger); width:14px; height:14px; cursor:pointer;">
-            Requerido
-          </label>
-          <label style="display:flex; align-items:center; gap:4px; font-size:12px; color:var(--text-2); white-space:nowrap; cursor:pointer; flex-shrink:0; user-select:none;">
-            <input type="checkbox" id="chkBFoto_${item.id}" style="accent-color:var(--primary); width:14px; height:14px; cursor:pointer;">
-            📷 Foto
-          </label>
-          <button type="button" onclick="removeChecklistBuilderItem(${item.id})"
-            style="width:22px; height:22px; display:flex; align-items:center; justify-content:center; border:none; background:none; color:var(--text-3); cursor:pointer; border-radius:var(--radius-sm); font-size:17px; flex-shrink:0; line-height:1;"
-            title="Eliminar ítem">×</button>
-        </div>
-      `).join('');
+      return _otFormBuilder;
     }
 
     function _getChecklistFromBuilder() {
-      return _checklistItems
-        .map((item, i) => ({
-          id: i + 1,
-          texto: (document.getElementById(`chkBText_${item.id}`)?.value || '').trim(),
-          requerido: document.getElementById(`chkBReq_${item.id}`)?.checked || false,
-          requiere_foto: document.getElementById(`chkBFoto_${item.id}`)?.checked || false,
-        }))
-        .filter(item => item.texto);
+      return _otFormBuilder ? _otFormBuilder.getItems() : [];
     }
 
     function _loadChecklistToBuilder(checklist) {
-      _checklistItems = [];
-      _checklistIdCounter = 0;
-      if (!Array.isArray(checklist) || !checklist.length) {
-        _renderChecklistBuilder();
-        return;
-      }
-      checklist.forEach(() => _checklistItems.push({ id: ++_checklistIdCounter }));
-      _renderChecklistBuilder();
-      // Populate values after DOM renders
-      checklist.forEach((item, i) => {
-        const el = _checklistItems[i];
-        const textEl = document.getElementById(`chkBText_${el.id}`);
-        const reqEl  = document.getElementById(`chkBReq_${el.id}`);
-        const fotoEl = document.getElementById(`chkBFoto_${el.id}`);
-        if (textEl) textEl.value        = item.texto || '';
-        if (reqEl)  reqEl.checked       = !!item.requerido;
-        if (fotoEl) fotoEl.checked      = !!item.requiere_foto;
-      });
+      _ensureFormBuilder().setItems(checklist || []);
     }
 
     // ════════════════════════════════════════
@@ -1222,9 +1162,7 @@
       const venc = new Date();
       venc.setDate(venc.getDate() + 30);
       document.getElementById('formFechaVenc').value = venc.toISOString().split('T')[0];
-      _checklistItems = [];
-      _checklistIdCounter = 0;
-      _renderChecklistBuilder();
+      _loadChecklistToBuilder([]);
       document.getElementById('btnSaveOT').textContent = 'Crear orden';
       MAINTEN.openModal('otModal');
       document.getElementById('formTitulo').focus();
@@ -1393,20 +1331,9 @@
 
       if (Array.isArray(checklist) && checklist.length > 0) {
         group.style.display = '';
-        chkContainer.innerHTML = checklist.map((item, i) => {
-          const hasPhoto = !!item.requiere_foto;
-          return `
-          <div>
-            <div style="display:flex; align-items:flex-start; gap:10px; padding:9px 4px; border-bottom:${hasPhoto ? 'none' : '1px solid var(--border-light)'};">
-              <input type="checkbox" id="chk_comp_${i}"
-                style="margin-top:2px; width:16px; height:16px; accent-color:var(--primary); flex-shrink:0; cursor:pointer;">
-              <label for="chk_comp_${i}" style="cursor:pointer; flex:1; font-size:13px; display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
-                ${MAINTEN.escapeHtml(item.texto || item)}
-                ${item.requerido ? '<span style="color:var(--danger); font-size:11px;">(requerido)</span>' : ''}
-                ${hasPhoto ? '<span style="background:var(--info-bg); color:var(--primary); font-size:10px; font-weight:600; padding:1px 7px; border-radius:99px;">📷 foto</span>' : ''}
-              </label>
-            </div>
-            ${hasPhoto ? `
+        MAINTEN.FormBuilder.renderFill(chkContainer, checklist, {
+          idPrefix: 'chk_comp',
+          extraHTML: (item, i) => item.requiere_foto ? `
             <div class="task-foto-section" id="taskFotoSection_${i}">
               <button type="button" class="task-foto-add-btn" onclick="document.getElementById('taskFotoInput_${i}').click()">
                 <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
@@ -1414,9 +1341,8 @@
               </button>
               <input type="file" id="taskFotoInput_${i}" accept="image/png,image/jpeg,image/webp" multiple style="display:none;" onchange="addTaskFotos(${i}, this)">
               <div class="task-foto-preview" id="taskFotoPreview_${i}"></div>
-            </div>` : ''}
-          </div>`;
-        }).join('');
+            </div>` : ''
+        });
       } else {
         group.style.display = 'none';
         chkContainer.innerHTML = '';
@@ -1450,19 +1376,18 @@
 
       const _hasPhotoTasks = Array.isArray(rawSnap) && rawSnap.some(it => it.requiere_foto);
 
-      // Validar ítems marcados como requeridos (checkbox debe estar marcado)
+      // Validar campos obligatorios y recolectar respuestas del formulario
+      let _formRespuestas = [];
       if (Array.isArray(rawSnap) && rawSnap.length) {
-        const faltantes = rawSnap.reduce((acc, item, i) => {
-          if (item.requerido && !document.getElementById(`chk_comp_${i}`)?.checked) acc.push(i + 1);
-          return acc;
-        }, []);
+        const { respuestas, faltantes } = MAINTEN.FormBuilder.collectFill(rawSnap, 'chk_comp');
         if (faltantes.length) {
           MAINTEN.showToast(
-            `Ítem${faltantes.length > 1 ? 's' : ''} obligatorio${faltantes.length > 1 ? 's' : ''} sin completar: ${faltantes.join(', ')}`,
+            `Campo${faltantes.length > 1 ? 's' : ''} obligatorio${faltantes.length > 1 ? 's' : ''} sin completar: ${faltantes.join(', ')}`,
             'error'
           );
           return;
         }
+        _formRespuestas = respuestas;
       }
 
       // Si no hay fotos por tarea, se exige la foto general
@@ -1483,13 +1408,7 @@
         }
       }
 
-      const checklist_completado = Array.isArray(rawSnap) ? rawSnap.map((item, i) => ({
-        id: item.id || i + 1,
-        texto: item.texto || item,
-        completado: document.getElementById(`chk_comp_${i}`)?.checked || false,
-        requerido: item.requerido || false,
-        requiere_foto: item.requiere_foto || false,
-      })) : [];
+      const checklist_completado = _formRespuestas;
 
       btn.disabled = true;
       btn.textContent = 'Completando...';
@@ -1611,6 +1530,24 @@
       renderDetail(o);
     }
 
+    // Carga las respuestas del formulario desde el registro de mantenimiento
+    async function _loadRespuestasFormulario(otId) {
+      try {
+        const sb = MAINTEN.supabase();
+        const { data } = await sb
+          .from('registros_mantenimiento')
+          .select('checklist_completado')
+          .eq('orden_trabajo_id', otId)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        const container = document.getElementById('otFormRespuestas');
+        if (!container || !data?.checklist_completado) return;
+        const html = MAINTEN.FormBuilder.renderRespuestas(data.checklist_completado);
+        if (html) container.innerHTML = html;
+      } catch (e) { /* sin registro asociado */ }
+    }
+
     function renderDetail(o) {
       const isAdminOrSup = MAINTEN.isAdmin() || MAINTEN.isSupervisor();
       const isMyOT = o.tecnico_id === MAINTEN.getCurrentProfile().id;
@@ -1679,34 +1616,28 @@
       }
       actionsHTML += '</div>';
 
-      // Checklist
+      // Formulario de ejecución
       let checklistHTML = '';
-      const checklist = o.checklist_snapshot;
-      if (checklist && Array.isArray(checklist) && checklist.length > 0) {
+      const checklist = MAINTEN.FormBuilder.normalizeList(o.checklist_snapshot);
+      if (checklist.length > 0) {
         const reqCount = checklist.filter(it => it.requerido).length;
         const fotoCount = checklist.filter(it => it.requiere_foto).length;
+        const isCompleted = o.estado === 'Completada';
         checklistHTML = `
           <div class="card mt-16">
             <div class="card-header" style="justify-content:space-between;">
-              <h3 class="card-title">Checklist</h3>
-              <span class="text-xs text-muted">${checklist.length} ítem${checklist.length !== 1 ? 's' : ''}${reqCount ? ' · ' + reqCount + ' obligatorio' + (reqCount > 1 ? 's' : '') : ''}${fotoCount ? ' · ' + fotoCount + ' con foto' : ''}</span>
+              <h3 class="card-title">Formulario de ejecución</h3>
+              <span class="text-xs text-muted">${checklist.length} campo${checklist.length !== 1 ? 's' : ''}${reqCount ? ' · ' + reqCount + ' obligatorio' + (reqCount > 1 ? 's' : '') : ''}${fotoCount ? ' · ' + fotoCount + ' con foto' : ''}</span>
             </div>
-            <ul class="checklist-v2">
-              ${checklist.map((item, i) => `
-                <li class="checklist-item-v2">
-                  <div class="item-num">${i + 1}</div>
-                  <div class="item-body">
-                    <div class="item-text">${MAINTEN.escapeHtml(item.texto || item)}</div>
-                    <div class="item-badges">
-                      ${item.requerido ? '<span class="item-badge item-badge-required">Obligatorio</span>' : ''}
-                      ${item.requiere_foto ? '<span class="item-badge item-badge-foto">📷 Requiere foto</span>' : ''}
-                    </div>
-                  </div>
-                </li>
-              `).join('')}
-            </ul>
+            <div id="otFormRespuestas">
+              ${MAINTEN.FormBuilder.renderReadOnly(checklist)}
+            </div>
           </div>
         `;
+        // Si la OT está completada, cargar las respuestas del registro
+        if (isCompleted) {
+          setTimeout(() => _loadRespuestasFormulario(o.id), 0);
+        }
       }
 
       const content = document.getElementById('detailContent');

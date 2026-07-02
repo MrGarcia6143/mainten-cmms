@@ -146,10 +146,12 @@ function renderSidebar(activeId) {
       </nav>
 
       <div class="sidebar-footer">
-        <div class="sidebar-avatar">${initials}</div>
-        <div class="sidebar-user-info">
-          <div class="sidebar-user-name">${profile.nombre} ${profile.apellido || ''}</div>
-          <div class="sidebar-user-role">${rolLabel}${profile.sede ? ' · ' + profile.sede.nombre : ''}</div>
+        <div class="sidebar-user">
+          <div class="sidebar-avatar">${initials}</div>
+          <div class="sidebar-user-info">
+            <div class="sidebar-user-name">${profile.nombre} ${profile.apellido || ''}</div>
+            <div class="sidebar-user-role">${rolLabel}${profile.sede ? ' · ' + profile.sede.nombre : ''}</div>
+          </div>
         </div>
         <div class="sidebar-footer-actions">
           <button class="sidebar-icon-btn" data-theme-toggle onclick="MAINTEN.toggleTheme()" title="Cambiar tema"></button>
@@ -262,18 +264,25 @@ function _injectNotifStyles() {
     .sidebar-footer-actions {
       display: flex;
       gap: 4px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 10px;
+      padding: 4px;
     }
     .sidebar-icon-btn {
-      width: 32px; height: 32px;
+      flex: 1;
+      height: 32px;
       border: none; background: none;
-      color: var(--text-3); cursor: pointer;
-      border-radius: var(--radius-md);
+      color: rgba(255,255,255,0.55); cursor: pointer;
+      border-radius: 7px;
       display: flex; align-items: center; justify-content: center;
       transition: color var(--transition), background var(--transition);
-      position: relative; flex-shrink: 0;
+      position: relative;
+      min-width: 0;
     }
-    .sidebar-icon-btn:hover { color: var(--text-1); background: var(--surface-hover); }
-    .sidebar-icon-btn svg { width: 18px; height: 18px; }
+    .sidebar-icon-btn:hover { color: #fff; background: rgba(255,255,255,0.1); }
+    .sidebar-icon-btn.sidebar-logout:hover { color: #fca5a5; background: rgba(239,68,68,0.15); }
+    .sidebar-icon-btn svg { width: 17px; height: 17px; }
 
     /* Badge de notificaciones no leídas */
     .notif-badge {

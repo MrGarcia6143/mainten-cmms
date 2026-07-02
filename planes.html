@@ -229,18 +229,15 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">Checklist</label>
-            <ul class="checklist-builder" id="checklistBuilder"></ul>
-            <button type="button" class="add-checklist-btn" onclick="addChecklistItem()">
-              <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              Agregar ítem
-            </button>
+            <label class="form-label">Formulario de ejecución</label>
+            <p class="form-hint" style="margin:0 0 10px;">Define lo que el técnico completará al ejecutar el plan: casillas de verificación, textos, mediciones numéricas, listas desplegables y fechas.</p>
+            <div id="formBuilderContainer" class="fb-container"></div>
           </div>
 
           <div class="form-group" style="margin-bottom:0;">
             <label class="form-check">
               <input type="checkbox" id="formPermanente">
-              <span style="font-size:13px;">Plan permanente (no puede ser desactivado por supervisores)</span>
+              <span style="font-size:13px;"><strong>Plan automático</strong> — genera las OTs automáticamente al llegar cada fecha programada (no puede ser desactivado por supervisores)</span>
             </label>
           </div>
         </form>
@@ -262,6 +259,7 @@
   <script src="js/plan.js"></script>
   <script src="js/nav.js"></script>
   <script src="js/utils.js"></script>
+  <script src="js/formbuilder.js"></script>
 
   <script>
     let allPlanes = [];
@@ -271,7 +269,7 @@
     let tecnicos = [];
     let sedes = [];
     let editingId = null;
-    let checklistItems = [];
+    let planFormBuilder = null;
     let selectedSedeIds = [];   // multi-sede selection
 
     MAINTEN.initPage({ navId: 'planes', roles: ['admin', 'supervisor'] }).then(async ({ profile }) => {
@@ -353,6 +351,7 @@
 
     function setupModal() {
       MAINTEN.setupModalClose('planModal');
+      planFormBuilder = MAINTEN.FormBuilder.create(document.getElementById('formBuilderContainer'), []);
       MAINTEN.populateSelect(document.getElementById('formTipoActivo'),
         tipos.map(t => ({ value: t.id, label: t.nombre })), 'Seleccionar tipo...');
       MAINTEN.populateSelect(document.getElementById('formFrecuencia'),
@@ -445,7 +444,7 @@
             <div class="plan-card-meta">
               <span><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg> ${MAINTEN.escapeHtml(tipo)}</span>
               <span><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${MAINTEN.escapeHtml(freq)}</span>
-              ${checkCount > 0 ? `<span>✓ ${checkCount} ítems</span>` : ''}
+              ${checkCount > 0 ? `<span>✓ ${checkCount} campo${checkCount !== 1 ? 's' : ''}</span>` : ''}
             </div>
             <div class="plan-card-footer">
               <div class="next-date">
@@ -482,23 +481,7 @@
       if (typeof rawChecklist === 'string') { try { rawChecklist = JSON.parse(rawChecklist); } catch(e) { rawChecklist = []; } }
       if (!Array.isArray(rawChecklist)) rawChecklist = [];
 
-      let checklistHTML = '';
-      if (rawChecklist.length > 0) {
-        checklistHTML = `<ul style="list-style:none; padding:0;">${rawChecklist.map((item, i) => `
-            <li style="padding:10px 0; border-bottom:1px solid var(--border-light); font-size:13px; display:flex; align-items:flex-start; gap:10px;">
-              <span style="width:20px; height:20px; border-radius:50%; background:var(--surface-hover); border:1px solid var(--border); display:inline-flex; align-items:center; justify-content:center; font-size:10px; font-weight:600; color:var(--text-2); flex-shrink:0; margin-top:1px;">${i + 1}</span>
-              <div style="flex:1;">
-                <div>${MAINTEN.escapeHtml(item.texto || item)}</div>
-                <div style="display:flex; gap:4px; margin-top:4px; flex-wrap:wrap;">
-                  ${item.requerido ? '<span style="font-size:10px; font-weight:600; padding:2px 7px; border-radius:99px; background:var(--danger-bg); color:#b91c1c;">Obligatorio</span>' : ''}
-                  ${item.requiere_foto ? '<span style="font-size:10px; font-weight:600; padding:2px 7px; border-radius:99px; background:var(--info-bg); color:var(--primary);">📷 Requiere foto</span>' : ''}
-                </div>
-              </div>
-            </li>`).join('')}
-          </ul>`;
-      } else {
-        checklistHTML = '<p class="text-xs text-muted" style="padding:8px 0;">Sin ítems de checklist definidos.</p>';
-      }
+      const checklistHTML = MAINTEN.FormBuilder.renderReadOnly(rawChecklist);
 
       document.getElementById('detailContent').innerHTML = `
         <div class="page-header">
@@ -536,7 +519,7 @@
         ${p.descripcion ? `<div class="card mb-16"><div class="card-header"><h3 class="card-title">Descripción</h3></div><p style="font-size:13px; color:var(--text-2); white-space:pre-wrap;">${MAINTEN.escapeHtml(p.descripcion)}</p></div>` : ''}
 
         <div class="detail-tabs">
-          <button class="detail-tab active" onclick="switchTab('tabChecklist', this)">Checklist (${rawChecklist.length} ítems)</button>
+          <button class="detail-tab active" onclick="switchTab('tabChecklist', this)">Formulario (${rawChecklist.length} campo${rawChecklist.length !== 1 ? 's' : ''})</button>
           <button class="detail-tab" onclick="switchTab('tabHistorial', this)">Historial de ejecuciones</button>
           <button class="detail-tab" onclick="switchTab('tabOTs', this)">Órdenes de Trabajo</button>
         </div>
@@ -803,8 +786,7 @@
       document.getElementById('modalTitle').textContent = 'Nuevo Plan';
       document.getElementById('planForm').reset();
       document.getElementById('formPlanId').value = '';
-      checklistItems = [];
-      renderChecklist();
+      planFormBuilder.setItems([]);
       const d = new Date(); d.setDate(d.getDate() + 7);
       document.getElementById('formProximaEjec').value = d.toISOString().split('T')[0];
       document.getElementById('btnSavePlan').textContent = 'Crear plan';
@@ -834,45 +816,9 @@
         buildSedeDropdown(preselected);
       }
 
-      let rawCl = p.checklist;
-      if (typeof rawCl === 'string') { try { rawCl = JSON.parse(rawCl); } catch(e) { rawCl = []; } }
-      checklistItems = Array.isArray(rawCl) ? [...rawCl] : [];
-      renderChecklist();
+      planFormBuilder.setItems(p.checklist);
       document.getElementById('btnSavePlan').textContent = 'Guardar cambios';
       MAINTEN.openModal('planModal');
-    }
-
-    function addChecklistItem() {
-      checklistItems.push({ id: MAINTEN.uuid(), texto: '', requerido: false, requiere_foto: false });
-      renderChecklist();
-      const inputs = document.querySelectorAll('.checklist-builder-item input[type="text"]');
-      if (inputs.length) inputs[inputs.length - 1].focus();
-    }
-
-    function removeChecklistItem(idx) {
-      checklistItems.splice(idx, 1);
-      renderChecklist();
-    }
-
-    function renderChecklist() {
-      const ul = document.getElementById('checklistBuilder');
-      ul.innerHTML = checklistItems.map((item, i) => `
-        <li class="checklist-builder-item">
-          <input type="text" class="form-input" value="${MAINTEN.escapeHtml(item.texto || '')}" placeholder="Descripción del ítem" onchange="checklistItems[${i}].texto = this.value">
-          <label class="form-check" style="min-width:fit-content;" title="Ítem obligatorio">
-            <input type="checkbox" ${item.requerido ? 'checked' : ''} onchange="checklistItems[${i}].requerido = this.checked">
-            <span class="text-xs">Req.</span>
-          </label>
-          <label class="form-check" style="min-width:fit-content;" title="Requiere foto de evidencia">
-            <input type="checkbox" ${item.requiere_foto ? 'checked' : ''} onchange="checklistItems[${i}].requiere_foto = this.checked">
-            <span class="text-xs" style="display:inline-flex; align-items:center; gap:2px;">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>Foto
-            </span>
-          </label>
-          <button type="button" class="btn-remove" onclick="removeChecklistItem(${i})">
-            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
-        </li>`).join('');
     }
 
     async function savePlan() {
@@ -906,11 +852,7 @@
         sede_ids = [sede_id];
       }
 
-      // Sync checklist text from inputs
-      document.querySelectorAll('.checklist-builder-item input[type="text"]').forEach((inp, i) => {
-        if (checklistItems[i]) checklistItems[i].texto = inp.value;
-      });
-      const checklist = checklistItems.filter(c => c.texto.trim());
+      const checklist = planFormBuilder.getItems();
 
       const record = {
         empresa_id: MAINTEN.getEmpresaId(),

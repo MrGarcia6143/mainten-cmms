@@ -11,7 +11,7 @@
 //  El caché de datos se limpia al cerrar sesión (mensaje CLEAR_DATA).
 // ============================================================
 
-const VERSION     = 'v2.0.0';
+const VERSION     = 'v2.1.0';
 const SHELL_CACHE = `mantia-shell-${VERSION}`;
 const DATA_CACHE  = 'mantia-data-v1';
 const MEDIA_CACHE = 'mantia-media-v1';
@@ -35,6 +35,7 @@ const SHELL_ASSETS = [
   'js/nav.js',
   'js/utils.js',
   'js/plan.js',
+  'js/formbuilder.js',
   'js/app.js',
   'js/qrcode.min.js',
   'favicon.svg',

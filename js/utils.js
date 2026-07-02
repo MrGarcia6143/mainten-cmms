@@ -592,12 +592,8 @@ async function initPage(opts = {}) {
  * @param {number} timeoutMs - milisegundos antes de rechazar (default 8000)
  */
 async function supabaseQuery(queryFn, timeoutMs = 8000) {
-  if (!navigator.onLine) {
-    const err = new Error('Sin conexión a internet. Verifica tu red e intenta nuevamente.');
-    err.isNetworkError = true;
-    return { data: null, error: err };
-  }
-
+  // Nota: aunque navigator.onLine sea false, la consulta debe ejecutarse —
+  // el Service Worker responde con los datos cacheados (modo offline).
   let timeoutId;
   const timeoutPromise = new Promise((_, reject) => {
     timeoutId = setTimeout(() => {
