@@ -32,10 +32,8 @@ Sistema de gestión de mantenimiento (CMMS) multi-tenant para empresas: activos,
 
 1. Crea un proyecto en Supabase.
 2. Ejecuta en el **SQL Editor** de Supabase, en este orden:
-   - `database/mainten_schema.sql` — esquema completo (tablas, funciones, RLS)
-   - `database/migration_v1.1_auth.sql`
-   - `database/extras.sql`
-   - `database/seed_demo.sql` (opcional, datos de ejemplo)
+   - `database/schema.sql` — esquema completo (tablas, vistas, funciones, triggers, RLS, storage)
+   - `database/seed_demo.sql` (opcional, datos de ejemplo: empresa, sedes, activos y OTs demo)
 3. Copia `js/config.example.js` como `js/config.js` y completa con las credenciales de tu proyecto (**Project Settings → API**):
    ```js
    window.MAINTEN_CONFIG = {
