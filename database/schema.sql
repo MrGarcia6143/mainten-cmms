@@ -1030,17 +1030,17 @@ SELECT cron.schedule(
 -- ════════════════════════════════════════════════════════════
 
 CREATE OR REPLACE FUNCTION mi_empresa_id()
-RETURNS uuid LANGUAGE sql STABLE AS $$
+RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT empresa_id FROM perfiles WHERE id = auth.uid()
 $$;
 
 CREATE OR REPLACE FUNCTION mi_sede_id()
-RETURNS uuid LANGUAGE sql STABLE AS $$
+RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT sede_id FROM perfiles WHERE id = auth.uid()
 $$;
 
 CREATE OR REPLACE FUNCTION mi_rol()
-RETURNS rol_usuario LANGUAGE sql STABLE AS $$
+RETURNS rol_usuario LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT rol FROM perfiles WHERE id = auth.uid()
 $$;
 

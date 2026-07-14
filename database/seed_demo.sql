@@ -76,7 +76,7 @@ SELECT
   CASE WHEN v.s = 1 THEN (SELECT id FROM s1) ELSE COALESCE((SELECT id FROM s2),(SELECT id FROM s1)) END,
   (SELECT id FROM t WHERE nombre = v.tipo LIMIT 1),
   v.f,
-  v.cod, v.nom, v.area, v.crit, 'Activo',
+  v.cod, v.nom, v.area, v.crit::criticidad_activo, 'Activo',
   v.esp, v.prov, true,
   'https://mantia.pages.dev/activos.html#activo=' || v.cod,
   NOW() - (random() * interval '300 days')
