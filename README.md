@@ -2,6 +2,8 @@
 
 Sistema de gestión de mantenimiento (CMMS) multi-tenant para empresas: activos, órdenes de trabajo, planes de mantenimiento preventivo, usuarios/roles y reportes.
 
+![Vista del dashboard de Mantia CMMS](Plataforma_Frontend.webp)
+
 ## Stack
 
 - **Frontend:** HTML + JavaScript vanilla (sin framework ni bundler)
